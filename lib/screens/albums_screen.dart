@@ -11,8 +11,8 @@ import '../services/backup_service.dart';
 import '../services/gallery_service.dart';
 import '../widgets/album_cover.dart';
 import '../widgets/album_editor_sheet.dart';
+import '../widgets/branded_app_bar.dart';
 import '../widgets/gallery_image.dart';
-import '../widgets/pixelfox_logo.dart';
 import 'album_detail_screen.dart';
 import 'settings_screen.dart';
 
@@ -103,8 +103,8 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
     final albums = context.watch<AlbumService>();
     _maybeShowSnack(albums);
     return Scaffold(
-      appBar: AppBar(
-        title: PixelfoxBrandTitle(label: s.albumsTitle),
+      appBar: BrandedAppBar(
+        title: s.albumsTitle,
         actions: [
           IconButton(
             tooltip: s.albumsRefreshTooltip,

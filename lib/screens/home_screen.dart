@@ -13,8 +13,8 @@ import '../services/media_access_ui.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/backup_status_view.dart';
+import '../widgets/branded_app_bar.dart';
 import '../widgets/home_welcome_header.dart';
-import '../widgets/pixelfox_logo.dart';
 import '../widgets/premium_upsell_card.dart';
 import 'settings_screen.dart';
 
@@ -193,8 +193,8 @@ class _HomeScreenState extends State<HomeScreen> {
         : s.startBackup;
 
     return Scaffold(
-      appBar: AppBar(
-        title: PixelfoxBrandTitle(label: s.homeTitle),
+      appBar: BrandedAppBar(
+        title: s.homeTitle,
         actions: [
           IconButton(
             tooltip: s.refreshScanTooltip,

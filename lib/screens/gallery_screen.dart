@@ -5,8 +5,8 @@ import '../l10n/l10n_scope.dart';
 import '../l10n/user_error_l10n.dart';
 import '../services/backup_service.dart';
 import '../services/gallery_service.dart';
+import '../widgets/branded_app_bar.dart';
 import '../widgets/gallery_image.dart';
-import '../widgets/pixelfox_logo.dart';
 import 'gallery_viewer.dart';
 import 'settings_screen.dart';
 
@@ -108,8 +108,8 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final refreshing = gallery.loading || gallery.loadingMore;
 
     return Scaffold(
-      appBar: AppBar(
-        title: PixelfoxBrandTitle(label: s.galleryTitle),
+      appBar: BrandedAppBar(
+        title: s.galleryTitle,
         actions: [
           PopupMenuButton<GallerySort>(
             tooltip: s.gallerySortTooltip,

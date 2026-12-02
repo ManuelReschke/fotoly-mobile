@@ -14,11 +14,11 @@ import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/album_picker_sheet.dart';
 import '../widgets/appearance_card.dart';
+import '../widgets/branded_app_bar.dart';
 import '../widgets/folders_backup_card.dart';
 import '../widgets/full_sync_card.dart';
 import '../widgets/gravatar_avatar.dart';
 import '../widgets/language_card.dart';
-import '../widgets/pixelfox_logo.dart';
 import '../widgets/premium_upsell_card.dart';
 import '../widgets/storage_usage_card.dart';
 
@@ -168,7 +168,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final muted = scheme.onSurface.withValues(alpha: 0.45);
 
     return Scaffold(
-      appBar: AppBar(title: PixelfoxBrandTitle(label: s.settingsTitle)),
+      appBar: BrandedAppBar(title: s.settingsTitle),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + bottomInset),
         children: [
