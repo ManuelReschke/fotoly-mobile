@@ -59,6 +59,8 @@ void main() {
 
   testWidgets('login shows a prominent offline banner', (tester) async {
     final prefs = MemoryPrefsStore();
+    final settings = SettingsService(prefs: prefs);
+    await settings.load();
     final locale = LocaleController(prefs: prefs);
     await locale.setLocale(AppLocale.de);
     final theme = ThemeModeController(prefs: prefs);
@@ -79,6 +81,7 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider<SettingsService>.value(value: settings),
           ChangeNotifierProvider<AuthService>.value(value: auth),
           ChangeNotifierProvider<LocaleController>.value(value: locale),
           ChangeNotifierProvider<ThemeModeController>.value(value: theme),
@@ -87,6 +90,20 @@ void main() {
       ),
     );
     await tester.pump();
+
+    const strings = AppStringsDe();
+    expect(find.text(strings.introWelcome), findsOneWidget);
+    await tester.ensureVisible(find.text(strings.introNext));
+    await tester.tap(find.text(strings.introNext));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.introFolders), findsOneWidget);
+    await tester.ensureVisible(find.text(strings.introNext));
+    await tester.tap(find.text(strings.introNext));
+    await tester.pumpAndSettle();
+    expect(find.text(strings.introBackup), findsOneWidget);
+    await tester.ensureVisible(find.text(strings.introFinish));
+    await tester.tap(find.text(strings.introFinish));
+    await tester.pumpAndSettle();
 
     expect(find.text(const AppStringsDe().offlineLoginBanner), findsOneWidget);
     expect(find.text('Einloggen'), findsOneWidget);
@@ -107,6 +124,7 @@ void main() {
     final theme = ThemeModeController(prefs: prefs);
     await theme.load();
     final settings = SettingsService(prefs: prefs);
+    await settings.completeIntroduction();
     final auth = await offlineAuth(secure: MemorySecureStore(), prefs: prefs);
 
     await tester.pumpWidget(

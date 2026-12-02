@@ -30,6 +30,39 @@ class AppStringsEn extends AppStrings {
   String get reset => 'Reset';
 
   @override
+  String get introTitle => 'Introduction';
+  @override
+  String get introReplaySubtitle =>
+      'Revisit how to choose folders and start your first backup.';
+
+  @override
+  String get introWelcome => 'Welcome to $appTitle';
+
+  @override
+  String get introWelcomeBody =>
+      'Sign in to your account to see the photos and videos you have already backed up in your gallery.';
+
+  @override
+  String get introFolders => 'Choose your folders';
+
+  @override
+  String get introFoldersBody =>
+      'Open the app on your phone or computer and choose your photo folders in Settings. You can assign an album to each folder.';
+
+  @override
+  String get introBackup => 'Start your first backup';
+
+  @override
+  String get introBackupBody =>
+      'Open Backup to see which files still need to be uploaded. Start the backup there and follow its progress.';
+
+  @override
+  String get introNext => 'Next';
+
+  @override
+  String get introFinish => 'Done';
+
+  @override
   String get logOut => 'Log out';
 
   @override

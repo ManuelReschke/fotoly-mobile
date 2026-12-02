@@ -15,6 +15,16 @@ abstract class AppStrings {
   String get refreshScanTooltip;
   String get settingsTooltip;
   String get reset;
+  String get introTitle;
+  String get introReplaySubtitle;
+  String get introWelcome;
+  String get introWelcomeBody;
+  String get introFolders;
+  String get introFoldersBody;
+  String get introBackup;
+  String get introBackupBody;
+  String get introNext;
+  String get introFinish;
   String get logOut;
 
   // —— Gallery ——

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'screens/introduction_screen.dart';
 import 'package:provider/provider.dart';
 
 import 'l10n/locale_controller.dart';
@@ -80,6 +81,11 @@ class _RootGate extends StatelessWidget {
           ),
         ),
       );
+    }
+
+    final settings = context.watch<SettingsService>();
+    if (!settings.introductionCompleted) {
+      return IntroductionScreen(onFinish: settings.completeIntroduction);
     }
 
     if (!auth.isAuthenticated) {

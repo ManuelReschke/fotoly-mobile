@@ -37,6 +37,7 @@ void main() {
 
     final prefs = MemoryPrefsStore();
     final settings = SettingsService(prefs: prefs);
+    await settings.completeIntroduction();
     final ledger = BackupLedger(prefs: prefs);
     final locale = LocaleController(prefs: prefs);
     final theme = ThemeModeController(prefs: prefs);

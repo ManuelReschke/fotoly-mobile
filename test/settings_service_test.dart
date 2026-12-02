@@ -6,6 +6,18 @@ import 'package:fotoly_mobile/services/settings_service.dart';
 import 'package:fotoly_mobile/services/storage.dart';
 
 void main() {
+  test('introduction completion survives restarting the app', () async {
+    final prefs = MemoryPrefsStore();
+    final settings = SettingsService(prefs: prefs);
+    await settings.load();
+    expect(settings.introductionCompleted, isFalse);
+    await settings.completeIntroduction();
+
+    final restarted = SettingsService(prefs: prefs);
+    await restarted.load();
+    expect(restarted.introductionCompleted, isTrue);
+  });
+
   test('folder selection is persisted and reloaded', () async {
     final prefs = MemoryPrefsStore();
     final settings = SettingsService(prefs: prefs);

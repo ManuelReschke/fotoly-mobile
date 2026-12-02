@@ -14,6 +14,16 @@ class SettingsService extends ChangeNotifier {
 
   final PrefsStore _prefs;
   List<BackupFolder> _folders = [];
+  String get _introKey => '${AppBrand.current.id}_introduction_completed';
+  bool _introductionCompleted = false;
+  bool get introductionCompleted => _introductionCompleted;
+
+  Future<void> completeIntroduction() async {
+    await _prefs.setString(_introKey, 'true');
+    _introductionCompleted = true;
+    notifyListeners();
+  }
+
   bool _loaded = false;
 
   /// Full folder configs (path + album mapping).
@@ -27,6 +37,7 @@ class SettingsService extends ChangeNotifier {
   bool get hasFolders => _folders.isNotEmpty;
 
   Future<void> load() async {
+    _introductionCompleted = await _prefs.getString(_introKey) == 'true';
     final raw = await _prefs.getString(kSelectedFoldersKey);
     if (raw == null || raw.isEmpty) {
       _folders = [];

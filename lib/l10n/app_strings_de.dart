@@ -30,6 +30,39 @@ class AppStringsDe extends AppStrings {
   String get reset => 'Zurücksetzen';
 
   @override
+  String get introTitle => 'Einführung';
+  @override
+  String get introReplaySubtitle =>
+      'Sieh dir noch einmal an, wie du Ordner auswählst und dein erstes Backup startest.';
+
+  @override
+  String get introWelcome => 'Willkommen bei $appTitle';
+
+  @override
+  String get introWelcomeBody =>
+      'Melde dich mit deinem Konto an. In deiner Galerie findest du die Fotos und Videos, die du schon gesichert hast.';
+
+  @override
+  String get introFolders => 'Wähle deine Ordner';
+
+  @override
+  String get introFoldersBody =>
+      'Öffne auf deinem Smartphone oder Computer die App und wähle in den Einstellungen deine Fotoordner aus. Du kannst jedem Ordner ein Album zuweisen.';
+
+  @override
+  String get introBackup => 'Starte dein erstes Backup';
+
+  @override
+  String get introBackupBody =>
+      'Unter „Backup“ siehst du, welche Dateien noch fehlen. Starte dort die Sicherung und verfolge den Fortschritt.';
+
+  @override
+  String get introNext => 'Weiter';
+
+  @override
+  String get introFinish => 'Fertig';
+
+  @override
   String get logOut => 'Abmelden';
 
   @override
