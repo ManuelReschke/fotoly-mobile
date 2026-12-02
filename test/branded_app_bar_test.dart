@@ -33,29 +33,54 @@ void main() {
 
     navigator.currentState!.push<void>(
       MaterialPageRoute(
-        builder: (_) =>
-            const Scaffold(appBar: BrandedAppBar(title: 'Einstellungen')),
+        builder: (_) => const Scaffold(appBar: BrandedAppBar(title: 'Details')),
       ),
     );
     await tester.pumpAndSettle();
 
-    final settingsLogo = find.descendant(
+    final detailsLogo = find.descendant(
       of: find.ancestor(
-        of: find.text('Einstellungen'),
+        of: find.text('Details'),
         matching: find.byType(BrandedAppBar),
       ),
       matching: logo,
     );
     final back = find.byType(BackButton);
-    expect(tester.getTopLeft(settingsLogo).dx, 16);
-    expect(tester.getCenter(find.text('Einstellungen')).dx, 240);
+    expect(tester.getTopLeft(detailsLogo).dx, 16);
+    expect(tester.getCenter(find.text('Details')).dx, 240);
     expect(
       tester.getTopLeft(back).dx,
-      greaterThan(tester.getTopRight(settingsLogo).dx),
+      greaterThan(tester.getTopRight(detailsLogo).dx),
     );
 
     await tester.tap(back);
     await tester.pumpAndSettle();
     expect(find.text('Fotoly Backup'), findsOneWidget);
+  });
+
+  testWidgets('can show only the back button on a pushed route', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(navigatorKey: navigator, home: const SizedBox()),
+    );
+
+    navigator.currentState!.push<void>(
+      MaterialPageRoute(
+        builder: (_) => const Scaffold(
+          appBar: BrandedAppBar(title: 'Einstellungen', showLogo: false),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final back = find.byType(BackButton);
+    expect(find.byType(PixelfoxLogo), findsNothing);
+    expect(tester.getCenter(back).dx, 28);
+
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.text('Einstellungen'), findsNothing);
   });
 }

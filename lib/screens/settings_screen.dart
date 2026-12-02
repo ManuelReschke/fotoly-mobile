@@ -168,7 +168,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final muted = scheme.onSurface.withValues(alpha: 0.45);
 
     return Scaffold(
-      appBar: BrandedAppBar(title: s.settingsTitle),
+      appBar: BrandedAppBar(title: s.settingsTitle, showLogo: false),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + bottomInset),
         children: [
