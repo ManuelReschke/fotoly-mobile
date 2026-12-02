@@ -61,6 +61,64 @@ void main() {
     expect(find.text('New album'), findsWidgets);
   });
 
+  testWidgets('sorts albums locally and keeps the order on refresh', (
+    tester,
+  ) async {
+    final fake = FakeApiHttp(
+      albumsBody: '''
+        {"albums":[
+          {"id":1,"title":"Zulu","image_count":1,"created_at":"2026-08-01T10:00:00Z","updated_at":"2026-08-05T10:00:00Z"},
+          {"id":2,"title":"alpha","image_count":9,"created_at":"2026-08-02T10:00:00Z","updated_at":"2026-10-01T10:00:00Z"},
+          {"id":3,"title":"Bravo","image_count":9,"updated_at":"invalid"},
+          {"id":4,"title":"Delta","image_count":4,"created_at":"2026-08-03T10:00:00Z","updated_at":"2026-08-04T10:00:00Z"}
+        ]}
+      ''',
+    );
+    final requests = <ApiRequestLog>[];
+    final albums = AlbumService(
+      clientProvider: () => PixelfoxApiClient(
+        apiKey: 'k',
+        httpClient: fake,
+        requestLog: requests,
+      ),
+    );
+    await pumpAlbums(tester, albums: albums);
+
+    Iterable<String> titles() => tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title! as Text).data!);
+
+    expect(titles(), ['alpha', 'Bravo', 'Delta', 'Zulu']);
+    const orders = {
+      'Title (Z–A)': ['Zulu', 'Delta', 'Bravo', 'alpha'],
+      'Newest albums first': ['Delta', 'alpha', 'Zulu', 'Bravo'],
+      'Oldest albums first': ['Zulu', 'alpha', 'Delta', 'Bravo'],
+      'Recently updated first': ['alpha', 'Zulu', 'Delta', 'Bravo'],
+      'Most photos first': ['alpha', 'Bravo', 'Delta', 'Zulu'],
+      'Fewest photos first': ['Zulu', 'Delta', 'alpha', 'Bravo'],
+    };
+    var selected = 'Title (A–Z)';
+    for (final entry in orders.entries) {
+      await tester.tap(find.byTooltip('Sort albums'));
+      await tester.pumpAndSettle();
+      final selectedItem = find.ancestor(
+        of: find.text(selected),
+        matching: find.byWidgetPredicate((w) => w is CheckedPopupMenuItem),
+      );
+      expect(tester.widget<CheckedPopupMenuItem>(selectedItem).checked, isTrue);
+      await tester.tap(find.text(entry.key));
+      await tester.pumpAndSettle();
+      expect(titles(), entry.value);
+      selected = entry.key;
+    }
+    expect(requests, hasLength(1));
+
+    await tester.tap(find.byTooltip('Refresh albums'));
+    await tester.pumpAndSettle();
+    expect(titles(), orders[selected]);
+    expect(requests, hasLength(2));
+  });
+
   testWidgets('album list shows the cover and the grid marks it', (
     tester,
   ) async {

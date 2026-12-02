@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../config/api_config.dart';
 import '../l10n/album_error_l10n.dart';
+import '../l10n/app_strings.dart';
 import '../l10n/l10n_scope.dart';
 import '../l10n/user_error_l10n.dart';
 import '../models/pixelfox_album.dart';
@@ -26,6 +27,8 @@ class AlbumsScreen extends StatefulWidget {
 }
 
 class _AlbumsScreenState extends State<AlbumsScreen> {
+  AlbumListSort _sort = AlbumListSort.titleAscending;
+
   @override
   void initState() {
     super.initState();
@@ -106,6 +109,21 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
       appBar: BrandedAppBar(
         title: s.albumsTitle,
         actions: [
+          PopupMenuButton<AlbumListSort>(
+            tooltip: s.albumsSortTooltip,
+            enabled: albums.loaded,
+            icon: const Icon(Icons.sort),
+            initialValue: _sort,
+            onSelected: (sort) => setState(() => _sort = sort),
+            itemBuilder: (_) => [
+              for (final sort in AlbumListSort.values)
+                CheckedPopupMenuItem(
+                  value: sort,
+                  checked: sort == _sort,
+                  child: Text(_sortLabel(s, sort)),
+                ),
+            ],
+          ),
           IconButton(
             tooltip: s.albumsRefreshTooltip,
             icon: const Icon(Icons.refresh),
@@ -127,6 +145,16 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
       body: _body(context, albums),
     );
   }
+
+  String _sortLabel(AppStrings s, AlbumListSort sort) => switch (sort) {
+    AlbumListSort.titleAscending => s.albumsSortTitleAscending,
+    AlbumListSort.titleDescending => s.albumsSortTitleDescending,
+    AlbumListSort.newest => s.albumsSortNewest,
+    AlbumListSort.oldest => s.albumsSortOldest,
+    AlbumListSort.recentlyUpdated => s.albumsSortRecentlyUpdated,
+    AlbumListSort.mostImages => s.albumsSortMostImages,
+    AlbumListSort.fewestImages => s.albumsSortFewestImages,
+  };
 
   Widget _body(BuildContext context, AlbumService albums) {
     final s = context.l10n;
@@ -156,7 +184,8 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (albums.albums.isEmpty) {
+    final items = albums.albums.toList()..sort(_sort.compare);
+    if (items.isEmpty) {
       return RefreshIndicator(
         onRefresh: albums.refresh,
         child: ListView(
@@ -191,10 +220,10 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
       onRefresh: albums.refresh,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: albums.albums.length,
+        itemCount: items.length,
         separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, index) {
-          final album = albums.albums[index];
+          final album = items[index];
           final visibility = album.isPublic ? s.publicAlbum : s.privateAlbum;
           return ListTile(
             key: ValueKey('album-${album.id}'),

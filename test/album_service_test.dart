@@ -59,9 +59,10 @@ void main() {
     expect(service.albums.single.id, 2);
   });
 
-  test('setImageCount updates one album', () async {
+  test('setImageCount updates one album and preserves its timestamps', () async {
     final fake = FakeApiHttp(
-      albumsBody: '{"albums":[{"id":4,"title":"Trip","image_count":1}]}',
+      albumsBody:
+          '{"albums":[{"id":4,"title":"Trip","image_count":1,"created_at":"2026-08-01T10:00:00Z","updated_at":"2026-08-02T10:00:00Z"}]}',
     );
     final service = AlbumService(
       clientProvider: () => PixelfoxApiClient(apiKey: 'k', httpClient: fake),
@@ -69,6 +70,8 @@ void main() {
     await service.refresh();
     service.setImageCount(4, 5);
     expect(service.byId(4)?.imageCount, 5);
+    expect(service.byId(4)?.createdAt, DateTime.utc(2026, 8, 1, 10));
+    expect(service.byId(4)?.updatedAt, DateTime.utc(2026, 8, 2, 10));
   });
 
   test('refresh and update use the cover from the response', () async {

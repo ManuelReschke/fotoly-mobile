@@ -5,6 +5,8 @@ class PixelfoxAlbum {
     required this.title,
     this.description = '',
     this.imageCount = 0,
+    this.createdAt,
+    this.updatedAt,
     this.isPublic = false,
     this.isNsfw = false,
     this.shareLink = '',
@@ -25,6 +27,8 @@ class PixelfoxAlbum {
   final String title;
   final String description;
   final int imageCount;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
   final bool isPublic;
   final bool isNsfw;
   final String shareLink;
@@ -59,6 +63,8 @@ class PixelfoxAlbum {
       title: title ?? this.title,
       description: description ?? this.description,
       imageCount: imageCount ?? this.imageCount,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
       isPublic: isPublic ?? this.isPublic,
       isNsfw: isNsfw ?? this.isNsfw,
       shareLink: shareLink ?? this.shareLink,
@@ -82,11 +88,15 @@ class PixelfoxAlbum {
     final sort = json['image_sort_order'] as String?;
     final cover = _optionalString(json['cover_image_uuid']);
     final coverUrl = _optionalString(json['cover_stable_url']);
+    final createdAt = _optionalString(json['created_at']);
+    final updatedAt = _optionalString(json['updated_at']);
     return PixelfoxAlbum(
       id: id,
       title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
       imageCount: _asInt(json['image_count']) ?? 0,
+      createdAt: createdAt == null ? null : DateTime.tryParse(createdAt),
+      updatedAt: updatedAt == null ? null : DateTime.tryParse(updatedAt),
       isPublic: json['is_public'] as bool? ?? false,
       isNsfw: json['is_nsfw'] as bool? ?? false,
       shareLink: json['share_link'] as String? ?? '',
@@ -96,6 +106,46 @@ class PixelfoxAlbum {
       coverImageUuid: cover,
       coverStableUrl: coverUrl,
     );
+  }
+}
+
+enum AlbumListSort {
+  titleAscending,
+  titleDescending,
+  newest,
+  oldest,
+  recentlyUpdated,
+  mostImages,
+  fewestImages;
+
+  int compare(PixelfoxAlbum a, PixelfoxAlbum b) {
+    final byTitle = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    final result = switch (this) {
+      titleAscending => byTitle,
+      titleDescending => -byTitle,
+      newest => _compareDates(a.createdAt, b.createdAt, newestFirst: true),
+      oldest => _compareDates(a.createdAt, b.createdAt, newestFirst: false),
+      recentlyUpdated => _compareDates(
+        a.updatedAt,
+        b.updatedAt,
+        newestFirst: true,
+      ),
+      mostImages => b.imageCount.compareTo(a.imageCount),
+      fewestImages => a.imageCount.compareTo(b.imageCount),
+    };
+    if (result != 0) return result;
+    if (byTitle != 0) return byTitle;
+    return a.id.compareTo(b.id);
+  }
+
+  static int _compareDates(
+    DateTime? a,
+    DateTime? b, {
+    required bool newestFirst,
+  }) {
+    if (a == null) return b == null ? 0 : 1;
+    if (b == null) return -1;
+    return newestFirst ? b.compareTo(a) : a.compareTo(b);
   }
 }
 

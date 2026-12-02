@@ -85,6 +85,30 @@ class AppStringsEn extends AppStrings {
   String get albumsRefreshTooltip => 'Refresh albums';
 
   @override
+  String get albumsSortTooltip => 'Sort albums';
+
+  @override
+  String get albumsSortTitleAscending => 'Title (A–Z)';
+
+  @override
+  String get albumsSortTitleDescending => 'Title (Z–A)';
+
+  @override
+  String get albumsSortNewest => 'Newest albums first';
+
+  @override
+  String get albumsSortOldest => 'Oldest albums first';
+
+  @override
+  String get albumsSortRecentlyUpdated => 'Recently updated first';
+
+  @override
+  String get albumsSortMostImages => 'Most photos first';
+
+  @override
+  String get albumsSortFewestImages => 'Fewest photos first';
+
+  @override
   String get createAlbum => 'New album';
 
   @override

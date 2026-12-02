@@ -37,6 +37,14 @@ abstract class AppStrings {
   String get albumsEmptyTitle;
   String get albumsEmptyBody;
   String get albumsRefreshTooltip;
+  String get albumsSortTooltip;
+  String get albumsSortTitleAscending;
+  String get albumsSortTitleDescending;
+  String get albumsSortNewest;
+  String get albumsSortOldest;
+  String get albumsSortRecentlyUpdated;
+  String get albumsSortMostImages;
+  String get albumsSortFewestImages;
   String get createAlbum;
   String get editAlbum;
   String get deleteAlbum;

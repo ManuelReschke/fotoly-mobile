@@ -85,6 +85,30 @@ class AppStringsDe extends AppStrings {
   String get albumsRefreshTooltip => 'Alben aktualisieren';
 
   @override
+  String get albumsSortTooltip => 'Alben sortieren';
+
+  @override
+  String get albumsSortTitleAscending => 'Titel (A–Z)';
+
+  @override
+  String get albumsSortTitleDescending => 'Titel (Z–A)';
+
+  @override
+  String get albumsSortNewest => 'Neueste Alben zuerst';
+
+  @override
+  String get albumsSortOldest => 'Älteste Alben zuerst';
+
+  @override
+  String get albumsSortRecentlyUpdated => 'Zuletzt geänderte Alben zuerst';
+
+  @override
+  String get albumsSortMostImages => 'Meiste Bilder zuerst';
+
+  @override
+  String get albumsSortFewestImages => 'Wenigste Bilder zuerst';
+
+  @override
   String get createAlbum => 'Neues Album';
 
   @override
