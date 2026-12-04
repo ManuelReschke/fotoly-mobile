@@ -1,9 +1,10 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'introduction_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../config/api_config.dart';
 import '../config/app_info.dart';
 import '../l10n/l10n_scope.dart';
 import '../l10n/user_error_l10n.dart';
@@ -22,6 +23,7 @@ import '../widgets/gravatar_avatar.dart';
 import '../widgets/language_card.dart';
 import '../widgets/premium_upsell_card.dart';
 import '../widgets/storage_usage_card.dart';
+import 'introduction_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -67,6 +69,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openAccountDeletionPage() async {
+    final s = context.l10nRead;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.deleteAccountConfirmTitle),
+        content: Text(s.deleteAccountConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(s.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(s.deleteAccountConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+
+    try {
+      final opened = await launchUrl(
+        ApiConfig.accountDeletionUrl,
+        mode: LaunchMode.externalApplication,
+      );
+      if (opened) return;
+    } catch (_) {
+      // The launcher can fail by throwing or by returning false.
+    }
+    _snack(s.accountDeletionOpenFailed);
   }
 
   Future<List<PixelfoxAlbum>> _loadAlbums() async {
@@ -261,6 +296,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Icon(Icons.person_remove_outlined, color: scheme.error),
+              title: Text(s.deleteAccount),
+              subtitle: Text(s.deleteAccountSubtitle),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: _openAccountDeletionPage,
             ),
           ),
           const SizedBox(height: 24),

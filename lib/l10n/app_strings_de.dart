@@ -66,6 +66,26 @@ class AppStringsDe extends AppStrings {
   String get logOut => 'Abmelden';
 
   @override
+  String get deleteAccount => 'Konto löschen';
+
+  @override
+  String get deleteAccountSubtitle => 'Öffnet die Löschseite im Browser.';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Konto wirklich löschen?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'Auf der Löschseite kannst du die endgültige Löschung deines Kontos und deiner Daten bestätigen.';
+
+  @override
+  String get deleteAccountConfirmAction => 'Löschseite öffnen';
+
+  @override
+  String get accountDeletionOpenFailed =>
+      'Die Löschseite konnte nicht geöffnet werden.';
+
+  @override
   String get navBackup => 'Backup';
 
   @override

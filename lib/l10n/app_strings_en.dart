@@ -66,6 +66,27 @@ class AppStringsEn extends AppStrings {
   String get logOut => 'Log out';
 
   @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountSubtitle =>
+      'Opens the account deletion page in your browser.';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountConfirmBody =>
+      'On the account deletion page, you can confirm permanent deletion of your account and its data.';
+
+  @override
+  String get deleteAccountConfirmAction => 'Open deletion page';
+
+  @override
+  String get accountDeletionOpenFailed =>
+      'Could not open the account deletion page.';
+
+  @override
   String get navBackup => 'Backup';
 
   @override

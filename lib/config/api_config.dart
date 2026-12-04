@@ -24,6 +24,9 @@ class ApiConfig {
     return Uri.parse('$root/pricing');
   }
 
+  static Uri get accountDeletionUrl =>
+      Uri.https(AppBrand.current.websiteHost, '/user/settings/delete');
+
   static String profileUrl() => '$apiRoot/user/profile';
   static String uploadSessionsUrl() => '$apiRoot/upload/sessions';
   static String imagesUrl() => '$apiRoot/images';

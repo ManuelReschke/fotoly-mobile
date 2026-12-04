@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fotoly_mobile/config/app_brand.dart';
 import 'package:fotoly_mobile/l10n/locale_controller.dart';
 import 'package:fotoly_mobile/screens/settings_screen.dart';
 import 'package:fotoly_mobile/services/auth_service.dart';
@@ -88,6 +90,67 @@ void main() {
 
     await _pumpSettings(tester, plan: 'premium_max');
     expect(find.text('Unlock Premium'), findsNothing);
+  });
+
+  testWidgets('settings opens the Fotoly deletion page after confirmation', (
+    tester,
+  ) async {
+    AppBrand.debugOverride(AppBrand.fotoly);
+    addTearDown(AppBrand.debugReset);
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    var launchSucceeds = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return launchSucceeds;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await _pumpSettings(tester, plan: 'free', locale: AppLocale.de);
+    final action = find.text('Konto löschen');
+    final confirm = find.text('Löschseite öffnen');
+    await tester.scrollUntilVisible(
+      action,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final intro = find.text('Einführung');
+    expect(
+      tester.getTopLeft(action).dy,
+      greaterThan(tester.getTopLeft(intro).dy),
+    );
+
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(find.text('Konto wirklich löschen?'), findsOneWidget);
+    expect(calls, isEmpty);
+    await tester.tap(find.text('Abbrechen'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(calls, isEmpty);
+
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(calls.single.method, 'launch');
+    expect(
+      calls.single.arguments['url'],
+      'https://fotoly.eu/user/settings/delete',
+    );
+    expect(calls.single.arguments['useWebView'], isFalse);
+
+    launchSucceeds = false;
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Die Löschseite konnte nicht geöffnet werden.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -240,7 +303,11 @@ Future<List<Uri>> _openPricing(
 
 void _noop() {}
 
-Future<void> _pumpSettings(WidgetTester tester, {required String plan}) async {
+Future<void> _pumpSettings(
+  WidgetTester tester, {
+  required String plan,
+  AppLocale locale = AppLocale.en,
+}) async {
   final fake = FakeApiHttp(profileBody: profileWithPlan(plan));
   final auth = AuthService(
     secureStore: MemorySecureStore(),
@@ -261,14 +328,14 @@ Future<void> _pumpSettings(WidgetTester tester, {required String plan}) async {
     ledger: BackupLedger(prefs: MemoryPrefsStore()),
     clientProvider: () => auth.client!,
   );
-  final locale = LocaleController(prefs: MemoryPrefsStore());
-  await locale.setLocale(AppLocale.en);
+  final localeController = LocaleController(prefs: MemoryPrefsStore());
+  await localeController.setLocale(locale);
   final theme = ThemeModeController(prefs: MemoryPrefsStore());
 
   await tester.pumpWidget(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider<LocaleController>.value(value: locale),
+        ChangeNotifierProvider<LocaleController>.value(value: localeController),
         ChangeNotifierProvider<ThemeModeController>.value(value: theme),
         ChangeNotifierProvider<AuthService>.value(value: auth),
         ChangeNotifierProvider<SettingsService>.value(value: settings),

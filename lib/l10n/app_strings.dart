@@ -26,6 +26,12 @@ abstract class AppStrings {
   String get introNext;
   String get introFinish;
   String get logOut;
+  String get deleteAccount;
+  String get deleteAccountSubtitle;
+  String get deleteAccountConfirmTitle;
+  String get deleteAccountConfirmBody;
+  String get deleteAccountConfirmAction;
+  String get accountDeletionOpenFailed;
 
   // —— Gallery ——
   String get navBackup;
