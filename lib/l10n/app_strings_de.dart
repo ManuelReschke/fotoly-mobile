@@ -729,8 +729,8 @@ class AppStringsDe extends AppStrings {
     if (!hasFolders) return 'Bereit für deinen ersten Backup-Lauf';
     if (pendingCount > 0) {
       return pendingCount == 1
-          ? '1 Foto wartet auf den Fuchsbau'
-          : '$pendingCount Fotos warten auf den Fuchsbau';
+          ? '1 Foto wartet auf die Sicherung'
+          : '$pendingCount Fotos warten auf die Sicherung';
     }
     if (oversizedCount > 0) return photosTooLargeForPlan(oversizedCount);
     if (securedCount > 0) return 'Alles ruhig im Bau — alles ist aktuell';

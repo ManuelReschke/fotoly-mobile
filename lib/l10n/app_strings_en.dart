@@ -707,8 +707,8 @@ class AppStringsEn extends AppStrings {
     if (!hasFolders) return 'Ready for your first backup run';
     if (pendingCount > 0) {
       return pendingCount == 1
-          ? '1 photo is waiting for the den'
-          : '$pendingCount photos are waiting for the den';
+          ? '1 photo is waiting to be backed up'
+          : '$pendingCount photos are waiting to be backed up';
     }
     if (oversizedCount > 0) return photosTooLargeForPlan(oversizedCount);
     if (securedCount > 0) return 'Den is quiet — you are up to date';

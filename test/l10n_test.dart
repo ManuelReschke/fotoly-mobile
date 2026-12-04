@@ -23,7 +23,7 @@ void main() {
     expect(de.greetingForHour(19), 'Guten Abend');
     expect(
       de.homeStatusLine(pendingCount: 2, securedCount: 1, hasFolders: true),
-      contains('Fuchsbau'),
+      '2 Fotos warten auf die Sicherung',
     );
 
     const en = AppStringsEn();
