@@ -49,7 +49,7 @@ String profileWithPlan(String plan) {
 }
 
 void main() {
-  testWidgets('premium card shows the offer and calls the action', (
+  testWidgets('premium card shows the offer without a checkout button', (
     tester,
   ) async {
     var taps = 0;
@@ -64,32 +64,33 @@ void main() {
     expect(find.text('Keine Werbung'), findsOneWidget);
     expect(find.text('50 Alben · 50 MB pro Foto'), findsOneWidget);
     expect(find.text('ab 3,33 €'), findsOneWidget);
-    expect(find.text('Premium freischalten'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('premium-upsell-cta')));
-    expect(taps, 1);
+    expect(find.text('Premium freischalten'), findsNothing);
+    expect(find.byKey(const Key('premium-upsell-cta')), findsNothing);
+    expect(taps, 0);
   });
 
   testWidgets('english copy names the monthly price', (tester) async {
-    await pumpCard(tester, const PremiumUpsellCard(onPressed: _noop));
+    await pumpCard(tester, const PremiumUpsellCard());
 
     expect(find.text('More room for your photos'), findsOneWidget);
     expect(find.text('from €3.33'), findsOneWidget);
-    expect(find.text('Unlock Premium'), findsOneWidget);
+    expect(find.text('Unlock Premium'), findsNothing);
   });
 
   testWidgets('settings shows the upsell only for a free account', (
     tester,
   ) async {
     await _pumpSettings(tester, plan: 'free');
-    expect(find.text('Unlock Premium'), findsOneWidget);
+    expect(find.text('More room for your photos'), findsOneWidget);
+    expect(find.text('from €3.33'), findsOneWidget);
+    expect(find.text('Unlock Premium'), findsNothing);
     expect(find.text('Fotoly storage'), findsOneWidget);
 
     await _pumpSettings(tester, plan: 'premium');
-    expect(find.text('Unlock Premium'), findsNothing);
+    expect(find.text('More room for your photos'), findsNothing);
 
     await _pumpSettings(tester, plan: 'premium_max');
-    expect(find.text('Unlock Premium'), findsNothing);
+    expect(find.text('More room for your photos'), findsNothing);
   });
 
   testWidgets('settings opens the Fotoly deletion page after confirmation', (
@@ -154,79 +155,12 @@ void main() {
   });
 
   testWidgets(
-    'launchPricingPage opens the handoff url when the client succeeds',
+    'launchPricingPage does not open pricing while checkout links are off',
     (tester) async {
       const handoff = 'https://fotoly.eu/auth/app?code=once&next=%2Fpricing';
       final fake = FakeApiHttp(
         profileBody: profileWithPlan('free'),
         handoffStatus: 200,
-        handoffBody: '{"url":"$handoff"}',
-      );
-      final auth = await _signedIn(fake);
-
-      final opened = await _openPricing(tester, auth: auth);
-
-      expect(opened, [Uri.parse(handoff)]);
-      expect(opened.single.toString(), isNot(contains('test-api-key-xyz')));
-      expect(opened.single.toString(), isNot(contains('pxls_')));
-      final handoffCall = fake.sent.singleWhere(
-        (request) => request.url.path.endsWith('/auth/web-handoff'),
-      );
-      expect(fake.bodyOf(handoffCall), '{"next":"/pricing"}');
-      expect(find.byType(SnackBar), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'launchPricingPage opens the public pricing page when handoff fails',
-    (tester) async {
-      final fake = FakeApiHttp(
-        profileBody: profileWithPlan('free'),
-        handoffStatus: 502,
-        handoffBody: '{"error":"unavailable"}',
-      );
-      final auth = await _signedIn(fake);
-
-      final opened = await _openPricing(tester, auth: auth);
-
-      expect(opened, [Uri.parse('https://fotoly.eu/pricing')]);
-      expect(
-        fake.sent.where(
-          (request) => request.url.path.endsWith('/auth/web-handoff'),
-        ),
-        isNotEmpty,
-      );
-      expect(find.byType(SnackBar), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'launchPricingPage opens the plain pricing url without an authenticated client',
-    (tester) async {
-      final loggedOut = AuthService(secureStore: MemorySecureStore());
-      expect(loggedOut.client, isNull);
-
-      final opened = await _openPricing(tester, auth: loggedOut);
-
-      expect(opened, [Uri.parse('https://fotoly.eu/pricing')]);
-    },
-  );
-
-  testWidgets(
-    'launchPricingPage opens the plain pricing url when Provider is missing',
-    (tester) async {
-      final opened = await _openPricing(tester);
-
-      expect(opened, [Uri.parse('https://fotoly.eu/pricing')]);
-    },
-  );
-
-  testWidgets(
-    'a closed browser shows the snackbar and does not open the public page',
-    (tester) async {
-      const handoff = 'https://fotoly.eu/auth/app?code=once&next=%2Fpricing';
-      final fake = FakeApiHttp(
-        profileBody: profileWithPlan('free'),
         handoffBody: '{"url":"$handoff"}',
       );
       final auth = await _signedIn(fake);
@@ -237,8 +171,14 @@ void main() {
         opened: (_) => false,
       );
 
-      expect(opened, [Uri.parse(handoff)]);
-      expect(find.text('Could not open the pricing page.'), findsOneWidget);
+      expect(opened, isEmpty);
+      expect(
+        fake.sent.where(
+          (request) => request.url.path.endsWith('/auth/web-handoff'),
+        ),
+        isEmpty,
+      );
+      expect(find.byType(SnackBar), findsNothing);
     },
   );
 }
@@ -300,8 +240,6 @@ Future<List<Uri>> _openPricing(
   await tester.pumpAndSettle();
   return launched;
 }
-
-void _noop() {}
 
 Future<void> _pumpSettings(
   WidgetTester tester, {

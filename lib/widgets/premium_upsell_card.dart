@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/api_config.dart';
 import '../config/app_brand.dart';
+import '../config/premium_checkout.dart';
 import '../l10n/l10n_scope.dart';
 import '../services/auth_service.dart';
 
@@ -22,6 +23,7 @@ Future<void> launchPricingPage(
   BuildContext context, {
   PricingPageLauncher? launch,
 }) async {
+  if (!externalPremiumCheckoutEnabled()) return;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final message = context.l10nRead.premiumUpsellOpenFailed;
   final open = launch ?? _launchPricingUrl;
@@ -228,22 +230,24 @@ class PremiumUpsellCard extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.62),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    key: const Key('premium-upsell-cta'),
-                    onPressed: () => _openPricing(context),
-                    icon: const Icon(Icons.arrow_forward, size: 18),
-                    label: Text(s.premiumUpsellCta),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF0F172A),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  if (externalPremiumCheckoutEnabled()) ...[
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      key: const Key('premium-upsell-cta'),
+                      onPressed: () => _openPricing(context),
+                      icon: const Icon(Icons.arrow_forward, size: 18),
+                      label: Text(s.premiumUpsellCta),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0F172A),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        textStyle: const TextStyle(fontWeight: FontWeight.w800),
                       ),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

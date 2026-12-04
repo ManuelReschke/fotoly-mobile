@@ -18,7 +18,7 @@ import 'package:provider/provider.dart';
 
 import 'fake_api_http.dart';
 
-/// Phone width where "Premium freischalten" sits beside "Zurücksetzen".
+/// Phone width where a long plan label sits beside "Zurücksetzen".
 const Size _phone = Size(360, 800);
 
 void main() {
@@ -188,28 +188,36 @@ void main() {
     expect(scanner.calls, 2);
   });
 
-  testWidgets('Premium freischalten stays inside the button beside reset', (
+  testWidgets('oversized files disable backup without a checkout button', (
     tester,
   ) async {
     await pumpSuccessHome(tester, oversizedBytes: 30 * 1024 * 1024);
 
-    expectLabelFullyInsideFilledButton(tester, 'Premium freischalten');
+    const label = '1 Foto ist zu groß für deinen Tarif';
+    expectLabelFullyInsideFilledButton(tester, label);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, label),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.text('Premium freischalten'), findsNothing);
     final reset = find.widgetWithText(OutlinedButton, 'Zurücksetzen');
     expect(reset, findsOneWidget);
     expect(
       tester.getSize(reset).height,
-      tester
-          .getSize(find.widgetWithText(FilledButton, 'Premium freischalten'))
-          .height,
+      tester.getSize(find.widgetWithText(FilledButton, label)).height,
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('longer plan labels stay inside the button beside reset', (
+  testWidgets('Premium Max files do not show a checkout button', (
     tester,
   ) async {
     await pumpSuccessHome(tester, oversizedBytes: 60 * 1024 * 1024);
-    expectLabelFullyInsideFilledButton(tester, 'Premium Max freischalten');
+    expectLabelFullyInsideFilledButton(
+      tester,
+      '1 Foto ist zu groß für deinen Tarif',
+    );
+    expect(find.text('Premium Max freischalten'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

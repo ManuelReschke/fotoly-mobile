@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config/premium_checkout.dart';
 import '../l10n/backup_error_l10n.dart';
 import '../l10n/l10n_scope.dart';
 import '../models/backup_status.dart';
@@ -170,6 +171,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final settings = context.watch<SettingsService>();
     final hasPending = controls.pending > 0;
     final unlockPlan = !hasPending && controls.plan != null;
+    final purchaseOffer = externalPremiumCheckoutEnabled() && unlockPlan;
+    final planBlocked = unlockPlan && !externalPremiumCheckoutEnabled();
     final blockedOnly =
         !hasPending && controls.tooLarge > 0 && controls.plan == null;
     final allSecured =
@@ -182,10 +185,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ? s.backingUp
         : hasPending
         ? s.secureNewCount(controls.pending)
-        : unlockPlan
+        : purchaseOffer
         ? (controls.plan == HigherUploadPlan.premiumMax
               ? s.premiumMaxUpsellCta
               : s.premiumUpsellCta)
+        : planBlocked
+        ? s.photosTooLargeForPlan(controls.tooLarge)
         : blockedOnly
         ? s.tooLargeForEveryPlanButton
         : allSecured
@@ -252,7 +257,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             ? const []
                             : backup.tooLargeImages,
                         maxUploadBytes: auth.profile?.maxUploadBytes,
-                        onUnlockPlan: () => launchPricingPage(context),
+                        onUnlockPlan: purchaseOffer
+                            ? () => launchPricingPage(context)
+                            : null,
                         securedCount: status.isWorking
                             ? 0
                             : backup.securedCount,
@@ -286,8 +293,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               if (settings.hasFolders) ...[
                 const SizedBox(height: 16),
-                // Plan labels such as "Premium freischalten" wrap beside
-                // Reset. A fixed height clips the second line.
+                // Long labels wrap beside Reset. A fixed height clips the
+                // second line.
                 IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -318,15 +325,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-                          onPressed: controls.running || blockedOnly
+                          onPressed:
+                              controls.running || blockedOnly || planBlocked
                               ? null
-                              : unlockPlan
+                              : purchaseOffer
                               ? () => launchPricingPage(context)
                               : () => _onBackupPressed(backup, settings),
                           icon: Icon(
                             controls.running
                                 ? Icons.hourglass_top
-                                : unlockPlan
+                                : purchaseOffer
                                 ? Icons.workspace_premium_outlined
                                 : allSecured
                                 ? Icons.verified_outlined

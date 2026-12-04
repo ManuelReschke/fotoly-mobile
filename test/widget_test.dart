@@ -299,7 +299,7 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
   });
 
-  testWidgets('oversized photos offer Premium instead of staying pending', (
+  testWidgets('oversized photos explain the plan without a checkout link', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(400, 900));
@@ -335,8 +335,8 @@ void main() {
     );
     expect(find.text('30 MB'), findsOneWidget);
     expect(find.textContaining('noch nicht gesichert'), findsNothing);
-    await tester.tap(find.text('Premium freischalten'));
-    expect(taps, 1);
+    expect(find.text('Premium freischalten'), findsNothing);
+    expect(taps, 0);
   });
 
   testWidgets('photos above every plan do not offer an upgrade', (
