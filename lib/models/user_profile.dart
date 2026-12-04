@@ -1,3 +1,15 @@
+enum RegistrationChannel {
+  app,
+  web,
+  unknown;
+
+  static RegistrationChannel fromJson(Object? value) => switch (value) {
+    'app' => app,
+    'web' => web,
+    _ => unknown,
+  };
+}
+
 /// Authenticated user profile from GET /user/profile.
 class UserProfile {
   const UserProfile({
@@ -6,6 +18,7 @@ class UserProfile {
     required this.email,
     required this.status,
     required this.plan,
+    this.registrationChannel = RegistrationChannel.unknown,
     this.maxUploadBytes,
     this.storageQuotaBytes,
     this.storageUsedBytes,
@@ -18,6 +31,7 @@ class UserProfile {
   final String email;
   final String status;
   final String plan;
+  final RegistrationChannel registrationChannel;
   final int? maxUploadBytes;
   final int? storageQuotaBytes;
   final int? storageUsedBytes;
@@ -69,6 +83,9 @@ class UserProfile {
       email: json['email'] as String? ?? '',
       status: json['status'] as String? ?? '',
       plan: json['plan'] as String? ?? '',
+      registrationChannel: RegistrationChannel.fromJson(
+        json['registration_channel'],
+      ),
       maxUploadBytes: limits?['max_upload_bytes'] as int?,
       storageQuotaBytes: quota,
       storageUsedBytes: used,
@@ -83,6 +100,7 @@ class UserProfile {
     'email': email,
     'status': status,
     'plan': plan,
+    'registration_channel': registrationChannel.name,
     'storage_used_bytes': storageUsedBytes,
     'storage_quota_bytes': storageQuotaBytes,
   };
@@ -94,6 +112,7 @@ class UserProfile {
     'email': email,
     'status': status,
     'plan': plan,
+    'registration_channel': registrationChannel.name,
     'max_upload_bytes': maxUploadBytes,
     'storage_quota_bytes': storageQuotaBytes,
     'storage_used_bytes': storageUsedBytes,
@@ -112,6 +131,9 @@ class UserProfile {
       email: json['email'] as String? ?? '',
       status: json['status'] as String? ?? '',
       plan: json['plan'] as String? ?? '',
+      registrationChannel: RegistrationChannel.fromJson(
+        json['registration_channel'],
+      ),
       maxUploadBytes: _cacheInt(json['max_upload_bytes']),
       storageQuotaBytes: _cacheInt(json['storage_quota_bytes']),
       storageUsedBytes: _cacheInt(json['storage_used_bytes']),

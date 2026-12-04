@@ -21,6 +21,15 @@ class AppStringsEn extends AppStrings {
   String get settingsTitle => 'Settings';
 
   @override
+  String get registeredViaApp => 'Registered via the app';
+
+  @override
+  String get registeredViaWebsite => 'Registered via the website';
+
+  @override
+  String get registrationChannelUnknown => 'Registration channel unknown';
+
+  @override
   String get refreshScanTooltip => 'Refresh folder scan';
 
   @override

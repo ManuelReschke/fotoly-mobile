@@ -21,6 +21,15 @@ class AppStringsDe extends AppStrings {
   String get settingsTitle => 'Einstellungen';
 
   @override
+  String get registeredViaApp => 'Über die App registriert';
+
+  @override
+  String get registeredViaWebsite => 'Über die Website registriert';
+
+  @override
+  String get registrationChannelUnknown => 'Registrierungskanal unbekannt';
+
+  @override
   String get refreshScanTooltip => 'Ordner erneut scannen';
 
   @override

@@ -5,6 +5,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fotoly_mobile/models/user_profile.dart';
 
 void main() {
+  test('reads the registration channel and supports older profiles', () {
+    const json = <String, dynamic>{'id': 42};
+    for (final channel in RegistrationChannel.values) {
+      final profile = UserProfile.fromJson({
+        ...json,
+        'registration_channel': channel.name,
+      });
+      expect(profile.registrationChannel, channel);
+      expect(profile.toJson()['registration_channel'], channel.name);
+      expect(
+        UserProfile.fromCacheJson(profile.toCacheJson()).registrationChannel,
+        channel,
+      );
+      expect(
+        UserProfile.fromCacheJson(json).registrationChannel,
+        RegistrationChannel.unknown,
+      );
+    }
+    expect(
+      UserProfile.fromJson(json).registrationChannel,
+      RegistrationChannel.unknown,
+    );
+    expect(
+      UserProfile.fromJson({
+        ...json,
+        'registration_channel': 'other',
+      }).registrationChannel,
+      RegistrationChannel.unknown,
+    );
+  });
+
   test('parses storage usage from profile fixture', () {
     final json =
         jsonDecode(

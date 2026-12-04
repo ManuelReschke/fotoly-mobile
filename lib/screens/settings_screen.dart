@@ -10,6 +10,7 @@ import '../l10n/l10n_scope.dart';
 import '../l10n/user_error_l10n.dart';
 import '../models/backup_folder.dart';
 import '../models/pixelfox_album.dart';
+import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/media_access_ui.dart';
 import '../services/settings_service.dart';
@@ -225,7 +226,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   profile.username,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text('${profile.plan} · ${profile.email}'),
+                isThreeLine: true,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${profile.plan} · ${profile.email}'),
+                    Text(switch (profile.registrationChannel) {
+                      RegistrationChannel.app => s.registeredViaApp,
+                      RegistrationChannel.web => s.registeredViaWebsite,
+                      RegistrationChannel.unknown =>
+                        s.registrationChannelUnknown,
+                    }),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

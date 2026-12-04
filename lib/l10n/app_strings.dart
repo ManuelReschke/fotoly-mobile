@@ -12,6 +12,9 @@ abstract class AppStrings {
   String get appTitle;
   String get homeTitle;
   String get settingsTitle;
+  String get registeredViaApp;
+  String get registeredViaWebsite;
+  String get registrationChannelUnknown;
   String get refreshScanTooltip;
   String get settingsTooltip;
   String get reset;
