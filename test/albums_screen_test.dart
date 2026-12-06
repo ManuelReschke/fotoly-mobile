@@ -119,7 +119,52 @@ void main() {
     expect(requests, hasLength(2));
   });
 
-  testWidgets('album list shows the cover and the grid marks it', (
+  testWidgets('switches between album list and a two-column grid', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    final fake = FakeApiHttp(
+      albumsBody: '''
+          {"albums":[
+            {"id":1,"title":"Delta","image_count":1},
+            {"id":2,"title":"Coast","image_count":2},
+            {"id":3,"title":"Alps","image_count":3}
+          ]}
+        ''',
+    );
+    final albums = AlbumService(
+      clientProvider: () => PixelfoxApiClient(apiKey: 'k', httpClient: fake),
+    );
+    await pumpAlbums(tester, albums: albums);
+
+    expect(find.byType(ListTile), findsNWidgets(3));
+    await tester.tap(find.byTooltip('Show grid view'));
+    await tester.pumpAndSettle();
+
+    void expectTwoColumns() {
+      final alps = tester.getTopLeft(find.byKey(const ValueKey('album-3')));
+      final coast = tester.getTopLeft(find.byKey(const ValueKey('album-2')));
+      final delta = tester.getTopLeft(find.byKey(const ValueKey('album-1')));
+      expect(coast.dy, alps.dy);
+      expect(coast.dx, greaterThan(alps.dx));
+      expect(delta.dy, greaterThan(alps.dy));
+      expect(delta.dx, alps.dx);
+    }
+
+    expectTwoColumns();
+    tester.view.physicalSize = const Size(1200, 1000);
+    await tester.pumpAndSettle();
+    expectTwoColumns();
+
+    await tester.tap(find.byTooltip('Show list view'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GridView), findsNothing);
+    expect(find.byType(ListTile), findsNWidgets(3));
+  });
+
+  testWidgets('both album views show the cover and album details mark it', (
     tester,
   ) async {
     final fake = FakeApiHttp(
@@ -144,6 +189,11 @@ void main() {
     final gallery = GalleryService(clientProvider: () => auth.client!);
     await pumpAlbums(tester, albums: albums, gallery: gallery, auth: auth);
 
+    expect(find.text('https://example/cover.jpg'), findsOneWidget);
+    expect(find.byIcon(Icons.photo_album_outlined), findsNothing);
+
+    await tester.tap(find.byTooltip('Show grid view'));
+    await tester.pumpAndSettle();
     expect(find.text('https://example/cover.jpg'), findsOneWidget);
     expect(find.byIcon(Icons.photo_album_outlined), findsNothing);
 

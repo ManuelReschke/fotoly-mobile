@@ -12,12 +12,14 @@ class AlbumCoverImage extends StatefulWidget {
   const AlbumCoverImage({
     super.key,
     required this.url,
+    this.size = 56,
     this.originalBytes,
     this.thumbBytes,
     this.cacheManager,
   });
 
   final String url;
+  final double size;
   final GalleryByteCache? originalBytes;
   final GalleryByteCache? thumbBytes;
   final BaseCacheManager? cacheManager;
@@ -40,12 +42,12 @@ class _AlbumCoverImageState extends State<AlbumCoverImage> {
     final fallback = albumCoverOriginalUrl(widget.url);
     final url = _useOriginal && fallback != null ? fallback : widget.url;
     final canFallback = !_useOriginal && fallback != null;
-    final cacheWidth = (56 * MediaQuery.devicePixelRatioOf(context)).round();
+    final cacheWidth = (widget.size * MediaQuery.devicePixelRatioOf(context))
+        .round();
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
-      child: SizedBox(
-        width: 56,
-        height: 56,
+      child: SizedBox.square(
+        dimension: widget.size,
         child: GalleryImage(
           key: ValueKey(url),
           url: url,

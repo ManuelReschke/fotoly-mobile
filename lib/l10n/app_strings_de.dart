@@ -147,6 +147,12 @@ class AppStringsDe extends AppStrings {
   String get albumsRefreshTooltip => 'Alben aktualisieren';
 
   @override
+  String get albumsShowGrid => 'Rasteransicht anzeigen';
+
+  @override
+  String get albumsShowList => 'Listenansicht anzeigen';
+
+  @override
   String get albumsSortTooltip => 'Alben sortieren';
 
   @override

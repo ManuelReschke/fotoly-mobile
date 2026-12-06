@@ -28,6 +28,7 @@ class AlbumsScreen extends StatefulWidget {
 
 class _AlbumsScreenState extends State<AlbumsScreen> {
   AlbumListSort _sort = AlbumListSort.titleAscending;
+  bool _showGrid = false;
 
   @override
   void initState() {
@@ -109,6 +110,11 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
       appBar: BrandedAppBar(
         title: s.albumsTitle,
         actions: [
+          IconButton(
+            tooltip: _showGrid ? s.albumsShowList : s.albumsShowGrid,
+            icon: Icon(_showGrid ? Icons.view_list : Icons.grid_view),
+            onPressed: () => setState(() => _showGrid = !_showGrid),
+          ),
           PopupMenuButton<AlbumListSort>(
             tooltip: s.albumsSortTooltip,
             enabled: albums.loaded,
@@ -218,36 +224,114 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
 
     return RefreshIndicator(
       onRefresh: albums.refresh,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final album = items[index];
-          final visibility = album.isPublic ? s.publicAlbum : s.privateAlbum;
-          return ListTile(
-            key: ValueKey('album-${album.id}'),
-            leading: _coverLeading(album),
-            title: Text(
-              album.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text('${s.imagesCount(album.imageCount)} · $visibility'),
-            trailing: album.isNsfw
-                ? Text(
-                    s.nsfwBadge,
-                    style: Theme.of(context).textTheme.labelSmall,
-                  )
-                : const Icon(Icons.chevron_right),
-            onTap: () => _openAlbum(album),
-          );
-        },
-      ),
+      child: _showGrid ? _albumGrid(items, s) : _albumList(items, s),
     );
   }
 
-  Widget _coverLeading(PixelfoxAlbum album) {
+  Widget _albumList(List<PixelfoxAlbum> items, AppStrings s) {
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final album = items[index];
+        return ListTile(
+          key: ValueKey('album-${album.id}'),
+          leading: _coverImage(album),
+          title: Text(
+            album.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(_albumDetails(album, s)),
+          trailing: album.isNsfw
+              ? Text(s.nsfwBadge, style: Theme.of(context).textTheme.labelSmall)
+              : const Icon(Icons.chevron_right),
+          onTap: () => _openAlbum(album),
+        );
+      },
+    );
+  }
+
+  Widget _albumGrid(List<PixelfoxAlbum> items, AppStrings s) {
+    const spacing = 8.0;
+    const padding = EdgeInsets.fromLTRB(12, 12, 12, 88);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth < 280 ? 1 : 2;
+        final tileWidth =
+            (constraints.maxWidth -
+                padding.horizontal -
+                spacing * (columns - 1)) /
+            columns;
+        final theme = Theme.of(context);
+        final textScaler = MediaQuery.textScalerOf(context);
+        return GridView.builder(
+          padding: padding,
+          physics: const AlwaysScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: spacing,
+            crossAxisSpacing: spacing,
+            mainAxisExtent: tileWidth + textScaler.scale(44),
+          ),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final album = items[index];
+            final details = _albumDetails(album, s);
+            return Card(
+              key: ValueKey('album-${album.id}'),
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _openAlbum(album),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: ColoredBox(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        child: _coverImage(album, size: tileWidth),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            album.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          Text(
+                            album.isNsfw
+                                ? '$details · ${s.nsfwBadge}'
+                                : details,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  String _albumDetails(PixelfoxAlbum album, AppStrings s) {
+    final visibility = album.isPublic ? s.publicAlbum : s.privateAlbum;
+    return '${s.imagesCount(album.imageCount)} · $visibility';
+  }
+
+  Widget _coverImage(PixelfoxAlbum album, {double size = 56}) {
     final raw = album.coverStableUrl;
     if (raw == null || raw.isEmpty) {
       return const Icon(Icons.photo_album_outlined);
@@ -257,13 +341,12 @@ class _AlbumsScreenState extends State<AlbumsScreen> {
     if (builder != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 56,
-          height: 56,
+        child: SizedBox.square(
+          dimension: size,
           child: builder(url: url, fit: BoxFit.cover),
         ),
       );
     }
-    return AlbumCoverImage(url: url);
+    return AlbumCoverImage(url: url, size: size);
   }
 }

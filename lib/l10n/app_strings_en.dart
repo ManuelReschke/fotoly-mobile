@@ -148,6 +148,12 @@ class AppStringsEn extends AppStrings {
   String get albumsRefreshTooltip => 'Refresh albums';
 
   @override
+  String get albumsShowGrid => 'Show grid view';
+
+  @override
+  String get albumsShowList => 'Show list view';
+
+  @override
   String get albumsSortTooltip => 'Sort albums';
 
   @override
