@@ -1176,6 +1176,14 @@ class AppStringsDe extends AppStrings {
       'Der Kauf konnte in Google Play nicht gestartet werden.';
 
   @override
+  String get playCheckoutChanged =>
+      'Ein Kauf läuft bereits oder dein Tarif hat sich geändert. Prüfe die Angebote und versuche es erneut.';
+
+  @override
+  String get playDuplicate =>
+      'Google Play erstattet das zusätzliche Abo. Dein bestehender Tarif bleibt aktiv.';
+
+  @override
   String get playVerificationFailed =>
       'Der Kauf konnte noch nicht bestätigt werden. Versuche, deine Google-Play-Käufe wiederherzustellen.';
 

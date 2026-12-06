@@ -22,6 +22,11 @@ class ApiConfig {
   static String profileUrl() => '$apiRoot/user/profile';
   static String googlePlayCatalogUrl({String? root}) =>
       '${root ?? apiRoot}/user/billing/google-play/catalog';
+  static String googlePlayCheckoutUrl({String? root, String? id}) {
+    final path = '${root ?? apiRoot}/user/billing/google-play/checkout';
+    return id == null ? path : '$path/${Uri.encodeComponent(id)}';
+  }
+
   static String googlePlayVerifyUrl({String? root}) =>
       '${root ?? apiRoot}/user/billing/google-play/verify';
   static String uploadSessionsUrl() => '$apiRoot/upload/sessions';

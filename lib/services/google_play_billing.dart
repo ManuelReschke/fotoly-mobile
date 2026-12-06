@@ -23,6 +23,17 @@ class GooglePlayBilling {
   const GooglePlayBilling();
 
   static const _channel = MethodChannel('eu.fotoly/google_play_billing');
+  static const _updates = MethodChannel('eu.fotoly/google_play_updates');
+
+  void listenForPurchaseUpdates(void Function()? listener) {
+    _updates.setMethodCallHandler(
+      listener == null
+          ? null
+          : (call) async {
+              if (call.method == 'purchasesUpdated') listener();
+            },
+    );
+  }
 
   Future<Map<(String, String), String>> prices(
     List<GooglePlayProduct> products,
@@ -55,11 +66,11 @@ class GooglePlayBilling {
   Future<List<PlayBillingPurchase>> purchases() => _purchases('purchases');
 
   Future<List<PlayBillingPurchase>> buy(
-    GooglePlayCatalog catalog,
+    GooglePlayCheckout checkout,
     GooglePlayProduct product, {
     PlayBillingPurchase? replacement,
   }) => _purchases('buy', {
-    'accountId': catalog.accountId,
+    'accountId': checkout.accountId,
     'productId': product.productId,
     'basePlanId': product.basePlanId,
     'billingPeriod': product.billingPeriod,

@@ -402,6 +402,8 @@ abstract class AppStrings {
   String get playPending;
   String get playNothingToRestore;
   String get playPurchaseFailed;
+  String get playCheckoutChanged;
+  String get playDuplicate;
   String get playVerificationFailed;
   String playMonthly(String price);
   String playYearly(String price);

@@ -1148,6 +1148,14 @@ class AppStringsEn extends AppStrings {
   String get playPurchaseFailed => 'Could not start the Google Play purchase.';
 
   @override
+  String get playCheckoutChanged =>
+      'A purchase is already in progress or your plan has changed. Check the offers and try again.';
+
+  @override
+  String get playDuplicate =>
+      'Google Play will refund the extra subscription. Your existing plan stays active.';
+
+  @override
   String get playVerificationFailed =>
       'The purchase could not be verified yet. Try restoring your Google Play purchases.';
 

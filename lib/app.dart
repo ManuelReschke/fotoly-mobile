@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'screens/introduction_screen.dart';
 import 'package:provider/provider.dart';
 
+import 'config/premium_checkout.dart';
 import 'l10n/locale_controller.dart';
 import 'screens/login_screen.dart';
 import 'services/album_service.dart';
@@ -11,6 +12,7 @@ import 'services/auth_service.dart';
 import 'services/backup_ledger.dart';
 import 'services/backup_service.dart';
 import 'services/gallery_service.dart';
+import 'services/google_play_billing.dart';
 import 'services/media_access.dart';
 import 'services/settings_service.dart';
 import 'services/storage.dart';
@@ -111,6 +113,9 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell>
   AuthService? _auth;
   bool _booting = false;
   bool _wasOffline = false;
+  bool _listensForPlayUpdates = false;
+  bool _playSyncing = false;
+  bool _playSyncRequested = false;
 
   @override
   void initState() {
@@ -165,6 +170,13 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell>
       },
     );
     _backup!.startAutoScan();
+    if (googlePlayCheckoutSupported()) {
+      const GooglePlayBilling().listenForPurchaseUpdates(
+        () => unawaited(_recoverPlayPurchases()),
+      );
+      _listensForPlayUpdates = true;
+      unawaited(_recoverPlayPurchases());
+    }
     // Request runtime photo/storage access before the first scan on mobile.
     // Do not scan when denied — avoids sticky raw exception text on Home.
     unawaited(_bootstrapInventory(auth, settings, ledger));
@@ -193,7 +205,10 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell>
     final offline = auth.isOffline;
     final cameOnline = _wasOffline && !offline;
     _wasOffline = offline;
-    if (cameOnline) unawaited(_onAccountOnline(auth));
+    if (cameOnline) {
+      unawaited(_onAccountOnline(auth));
+      unawaited(_recoverPlayPurchases());
+    }
   }
 
   Future<void> _onAccountOnline(AuthService auth) async {
@@ -203,6 +218,50 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell>
     await _backup?.refreshInventory();
     if (!mounted) return;
     await _gallery?.refresh();
+  }
+
+  Future<void> _recoverPlayPurchases() async {
+    if (!googlePlayCheckoutSupported() || !mounted) return;
+    _playSyncRequested = true;
+    if (_playSyncing) return;
+    _playSyncing = true;
+    try {
+      while (_playSyncRequested && mounted) {
+        _playSyncRequested = false;
+        final auth = _auth;
+        final userId = auth?.profile?.id;
+        if (auth == null || userId == null || auth.isOffline) continue;
+        final apiKey = auth.apiKey;
+        final token = auth.accessToken;
+        final client = auth.client;
+        if (client == null) continue;
+        bool sameAccount() =>
+            mounted &&
+            identical(_auth, auth) &&
+            auth.profile?.id == userId &&
+            auth.apiKey == apiKey &&
+            auth.accessToken == token;
+        try {
+          const billing = GooglePlayBilling();
+          final purchases = await billing.purchases();
+          if (!sameAccount() || purchases.isEmpty) continue;
+          final results = await billing.sync(
+            client,
+            purchases,
+            restoring: true,
+          );
+          if (sameAccount() && results.isNotEmpty) {
+            await auth.refreshProfile(silent: true);
+          }
+        } catch (_) {
+          // A foreground event or the manual restore can retry.
+        } finally {
+          client.close();
+        }
+      }
+    } finally {
+      _playSyncing = false;
+    }
   }
 
   Future<void> _refreshOnResume() async {
@@ -247,6 +306,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell>
         // No-op if the timer is already running (avoids notify churn).
         backup.startAutoScan();
         unawaited(_refreshOnResume());
+        unawaited(_recoverPlayPurchases());
       case AppLifecycleState.inactive:
         // Notification shade / app switcher peek — keep the timer, do not
         // stop/start + rescan (that caused long loading flashes).
@@ -261,6 +321,9 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_listensForPlayUpdates) {
+      const GooglePlayBilling().listenForPurchaseUpdates(null);
+    }
     _auth?.removeListener(_onAuth);
     _backup?.dispose();
     _gallery?.dispose();

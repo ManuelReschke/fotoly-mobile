@@ -30,4 +30,13 @@ class GooglePlayCatalog {
   final List<GooglePlayProduct> products;
 }
 
-enum GooglePlayPurchaseStatus { active, pending, inactive }
+class GooglePlayCheckout {
+  GooglePlayCheckout.fromJson(Map<String, dynamic> json)
+    : id = json['checkout_id'] as String,
+      accountId = json['account_id'] as String;
+
+  final String id;
+  final String accountId;
+}
+
+enum GooglePlayPurchaseStatus { active, pending, inactive, duplicate }

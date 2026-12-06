@@ -97,7 +97,7 @@ Without signing secrets the APK/AAB is **debug-signed** (fine for sideloading, n
 
 ## Google Play subscriptions
 
-Fotoly Android uses Google Play for Premium and Premium Max. The Fotoly backend supplies the product IDs and verifies purchases. Play supplies the prices, purchase dialog, and subscription management. The mobile app needs no billing secrets. Configure the [Play Console, Pub/Sub, and the Fotoly backend](https://github.com/ManuelReschke/PixelFox/blob/241e7a832f6890c6321d7986b769aaf213501ac9/docs/knowledge/google-play-billing.md) before uploading a signed bundle to Play’s internal test track.
+Fotoly Android uses Google Play for Premium and Premium Max. The Fotoly backend supplies the product IDs and verifies purchases. Play supplies the prices, purchase dialog, and subscription management. The mobile app needs no billing secrets. Configure the [Play Console, Pub/Sub, and the Fotoly backend](https://github.com/ManuelReschke/PixelFox/blob/f502ad519eefda6841d5ae7de0e07bf8b1233d6b/docs/knowledge/google-play-billing.md) before uploading a signed bundle to Play’s internal test track.
 
 ## API reference
 

@@ -160,73 +160,107 @@ void main() {
     );
   });
 
-  testWidgets('settings buy Premium through Play at the localized price', (
-    tester,
-  ) async {
-    const channel = MethodChannel('eu.fotoly/google_play_billing');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    var checkout = false;
-    final calls = <MethodCall>[];
-    const purchase = {
-      'token': 'play-purchase-token',
-      'productIds': ['fotoly-premium'],
-      'pending': false,
-    };
-    messenger.setMockMethodCallHandler(channel, (call) async {
-      calls.add(call);
-      if (call.method == 'buy') {
-        checkout = true;
-        return [purchase];
-      }
-      return switch (call.method) {
-        'purchases' => checkout ? [purchase] : [],
-        'products' => [
-          {
-            'productId': 'fotoly-premium',
-            'basePlanId': 'monthly',
-            'price': '£4.49',
-            'billingPeriod': 'P1M',
-          },
-        ],
-        _ => throw MissingPluginException(),
-      };
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  for (final failVerify in [false, true]) {
+    testWidgets(
+      failVerify
+          ? 'a charged purchase with failed verification blocks the other plan'
+          : 'settings buy Premium through Play at the localized price',
+      (tester) async {
+        const channel = MethodChannel('eu.fotoly/google_play_billing');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        var checkout = false;
+        final calls = <MethodCall>[];
+        const purchase = {
+          'token': 'play-purchase-token',
+          'productIds': ['fotoly-premium'],
+          'pending': false,
+        };
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'buy') {
+            checkout = true;
+            return [purchase];
+          }
+          return switch (call.method) {
+            'purchases' => checkout ? [purchase] : [],
+            'products' => [
+              {
+                'productId': 'fotoly-premium',
+                'basePlanId': 'monthly',
+                'price': '£4.49',
+                'billingPeriod': 'P1M',
+              },
+              if (failVerify)
+                {
+                  'productId': 'fotoly-premium-max',
+                  'basePlanId': 'monthly',
+                  'price': '£10.49',
+                  'billingPeriod': 'P1M',
+                },
+            ],
+            _ => throw MissingPluginException(),
+          };
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-    final fake = _PlayApi();
-    await _pumpSettings(tester, plan: 'free', fake: fake);
-    final button = find.byKey(const Key('premium-upsell-cta'));
-    await tester.scrollUntilVisible(
-      button,
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(button);
-    await tester.pumpAndSettle();
-    expect(find.text('Google Play subscriptions'), findsOneWidget);
-    expect(find.text('£4.49 per month'), findsOneWidget);
-    await tester.tap(find.text('Subscribe'));
-    await tester.pumpAndSettle();
+        final fake = _PlayApi(failVerify: failVerify, includeMax: failVerify);
+        await _pumpSettings(tester, plan: 'free', fake: fake);
+        final button = find.byKey(const Key('premium-upsell-cta'));
+        await tester.scrollUntilVisible(
+          button,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(find.text('Google Play subscriptions'), findsOneWidget);
+        expect(find.text('£4.49 per month'), findsOneWidget);
+        expect(find.text('Subscribe'), findsNWidgets(failVerify ? 2 : 1));
+        await tester.tap(find.text('Subscribe').first);
+        await tester.pumpAndSettle();
 
-    expect(calls.singleWhere((call) => call.method == 'buy').arguments, {
-      'accountId': 'play-account-id',
-      'productId': 'fotoly-premium',
-      'basePlanId': 'monthly',
-      'billingPeriod': 'P1M',
-    });
-    expect(fake.purchaseTokens, ['play-purchase-token']);
-    expect(
-      find.text('Your Google Play subscription is active.'),
-      findsOneWidget,
+        expect(calls.singleWhere((call) => call.method == 'buy').arguments, {
+          'accountId': 'play-account-id',
+          'productId': 'fotoly-premium',
+          'basePlanId': 'monthly',
+          'billingPeriod': 'P1M',
+        });
+        expect(fake.purchaseTokens, ['play-purchase-token']);
+        expect(fake.selections, [
+          {'product_id': 'fotoly-premium', 'base_plan_id': 'monthly'},
+        ]);
+        if (failVerify) {
+          expect(fake.releases, isEmpty);
+          expect(find.text('Subscribe'), findsNothing);
+          fake.failVerify = false;
+          await tester.tap(find.text('Restore Google Play purchases'));
+          await tester.pumpAndSettle();
+          expect(fake.purchaseTokens, [
+            'play-purchase-token',
+            'play-purchase-token',
+          ]);
+          expect(
+            find.text('Your Google Play subscription was restored.'),
+            findsOneWidget,
+          );
+          expect(find.text('Subscribe'), findsNothing);
+          return;
+        }
+        expect(fake.releases, ['checkout-id']);
+        expect(
+          find.text('Your Google Play subscription is active.'),
+          findsOneWidget,
+        );
+        expect(find.text('Subscribe'), findsNothing);
+        expect(
+          fake.sent.where(
+            (request) => request.url.path.endsWith('/auth/web-handoff'),
+          ),
+          isEmpty,
+        );
+      },
     );
-    expect(find.text('Subscribe'), findsNothing);
-    expect(
-      fake.sent.where(
-        (request) => request.url.path.endsWith('/auth/web-handoff'),
-      ),
-      isEmpty,
-    );
-  });
+  }
 }
 
 Future<void> _pumpSettings(
@@ -276,7 +310,14 @@ Future<void> _pumpSettings(
 }
 
 class _PlayApi extends FakeApiHttp {
-  _PlayApi() : super(profileBody: profileWithPlan('free'));
+  _PlayApi({required this.failVerify, required this.includeMax})
+    : super(profileBody: profileWithPlan('free'));
+
+  bool failVerify;
+  final bool includeMax;
+  bool subscribed = false;
+  final selections = <Map<String, dynamic>>[];
+  final releases = <String>[];
 
   final purchaseTokens = <String>[];
 
@@ -286,13 +327,20 @@ class _PlayApi extends FakeApiHttp {
       return http.Response(
         jsonEncode({
           'account_id': 'play-account-id',
-          'has_subscription': purchaseTokens.isNotEmpty,
+          'has_subscription': subscribed,
           'products': [
-            if (purchaseTokens.isEmpty)
+            if (!subscribed)
               {
                 'product_id': 'fotoly-premium',
                 'base_plan_id': 'monthly',
                 'plan': 'premium',
+                'interval': 'month',
+              },
+            if (!subscribed && includeMax)
+              {
+                'product_id': 'fotoly-premium-max',
+                'base_plan_id': 'monthly',
+                'plan': 'premium_max',
                 'interval': 'month',
               },
           ],
@@ -300,7 +348,7 @@ class _PlayApi extends FakeApiHttp {
         200,
       );
     }
-    if (purchaseTokens.isNotEmpty && url.path.endsWith('/user/profile')) {
+    if (subscribed && url.path.endsWith('/user/profile')) {
       return http.Response(profileWithPlan('premium'), 200);
     }
     return super.get(url, headers: headers);
@@ -313,13 +361,36 @@ class _PlayApi extends FakeApiHttp {
     Object? body,
     Encoding? encoding,
   }) async {
+    if (url.path.endsWith('/google-play/checkout')) {
+      selections.add(jsonDecode(body as String) as Map<String, dynamic>);
+      return http.Response(
+        '{"account_id":"play-account-id","checkout_id":"checkout-id"}',
+        200,
+      );
+    }
     if (url.path.endsWith('/google-play/verify')) {
       purchaseTokens.add(
         (jsonDecode(body as String) as Map)['purchase_token'] as String,
       );
       expect(headers?['X-API-Key'], 'k');
+      if (failVerify) return http.Response('{"error":"unavailable"}', 503);
+      subscribed = true;
       return http.Response('{"status":"active"}', 200);
     }
     return super.post(url, headers: headers, body: body, encoding: encoding);
+  }
+
+  @override
+  Future<http.Response> delete(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) async {
+    if (url.path.contains('/google-play/checkout/')) {
+      releases.add(url.pathSegments.last);
+      return http.Response('', 204);
+    }
+    return super.delete(url, headers: headers, body: body, encoding: encoding);
   }
 }

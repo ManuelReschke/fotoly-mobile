@@ -872,6 +872,33 @@ class PixelfoxApiClient {
     return GooglePlayCatalog.fromJson(json);
   }
 
+  Future<GooglePlayCheckout> beginGooglePlayCheckout(
+    GooglePlayProduct product, {
+    String? replacementId,
+  }) async {
+    const fallback = 'Could not reserve Google Play checkout';
+    final response = await _sendJson(
+      'POST',
+      Uri.parse(ApiConfig.googlePlayCheckoutUrl(root: _apiRoot)),
+      {
+        'product_id': product.productId,
+        'base_plan_id': product.basePlanId,
+        'replacement_id': ?replacementId,
+      },
+    );
+    _ensureSuccess(response, fallback);
+    return GooglePlayCheckout.fromJson(_readMap(response, fallback));
+  }
+
+  Future<void> releaseGooglePlayCheckout(String id) async {
+    final response = await _sendJson(
+      'DELETE',
+      Uri.parse(ApiConfig.googlePlayCheckoutUrl(root: _apiRoot, id: id)),
+      null,
+    );
+    _ensureSuccess(response, 'Could not release Google Play checkout');
+  }
+
   Future<GooglePlayPurchaseStatus> verifyGooglePlayPurchase(
     String token,
   ) async {

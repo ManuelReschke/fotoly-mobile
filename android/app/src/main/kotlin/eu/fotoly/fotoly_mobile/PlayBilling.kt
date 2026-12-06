@@ -1,5 +1,7 @@
 package eu.fotoly.fotoly_mobile
 
+import android.os.Handler
+import android.os.Looper
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.android.billingclient.api.BillingClientStateListener
@@ -19,21 +21,35 @@ internal class PlayBilling(
     private val activity: MainActivity,
     messenger: BinaryMessenger,
 ) {
+    private data class Checkout(
+        val result: MethodChannel.Result,
+        val productId: String,
+        val accountId: String,
+    )
+
     private val channel = MethodChannel(messenger, "eu.fotoly/google_play_billing")
+    private val updates = MethodChannel(messenger, "eu.fotoly/google_play_updates")
     private val waiters = mutableListOf<(BillingResult) -> Unit>()
-    private var checkout: MethodChannel.Result? = null
+    private var checkout: Checkout? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var checkoutTimeout: Runnable? = null
     private var closed = false
 
     private val client = BillingClient.newBuilder(activity)
         .setListener { result, purchases ->
             activity.runOnUiThread {
-                val response = checkout
-                checkout = null
-                if (response != null) {
-                    when (result.responseCode) {
-                        BillingResponseCode.OK -> response.success(purchases.orEmpty().map(::encodePurchase))
-                        BillingResponseCode.USER_CANCELED -> response.success(emptyList<Any>())
-                        else -> sendError(response, result)
+                val current = checkout
+                if (result.responseCode == BillingResponseCode.OK) {
+                    if (!purchases.isNullOrEmpty()) {
+                        completeMatchingCheckout(purchases)
+                        updates.invokeMethod("purchasesUpdated", null)
+                    }
+                } else if (current != null) {
+                    clearCheckout()
+                    if (result.responseCode == BillingResponseCode.USER_CANCELED) {
+                        current.result.success(emptyList<Any>())
+                    } else {
+                        sendError(current.result, result, started = true)
                     }
                 }
             }
@@ -80,7 +96,7 @@ internal class PlayBilling(
                 val billingPeriod = call.argument<String>("billingPeriod")
                 if (productId.isNullOrBlank() || basePlanId.isNullOrBlank() ||
                     accountId.isNullOrBlank() || billingPeriod.isNullOrBlank()) {
-                    result.error("invalid_arguments", null, null)
+                    result.error("not_started", null, null)
                     return
                 }
                 val oldToken = call.argument<String>("replacementToken")
@@ -94,7 +110,7 @@ internal class PlayBilling(
                         }
                     }
                     if (product == null || offer == null) {
-                        result.error("unavailable", null, null)
+                        result.error("not_started", null, null)
                     } else {
                         launch(result, product, offer, accountId, oldToken, oldProductId)
                     }
@@ -138,6 +154,7 @@ internal class PlayBilling(
             client.queryPurchasesAsync(params) { response, purchases ->
                 activity.runOnUiThread {
                     if (response.responseCode == BillingResponseCode.OK) {
+                        completeMatchingCheckout(purchases)
                         onSuccess(purchases)
                     } else {
                         sendError(result, response)
@@ -155,7 +172,7 @@ internal class PlayBilling(
         oldProductId: String?,
     ) {
         if (closed || checkout != null) {
-            result.error("unavailable", null, null)
+            result.error("not_started", null, null)
             return
         }
         val selection = BillingFlowParams.ProductDetailsParams.newBuilder()
@@ -172,19 +189,45 @@ internal class PlayBilling(
                 BillingFlowParams.SubscriptionUpdateParams.newBuilder().setOldPurchaseToken(oldToken).build()
             )
         }
-        checkout = result
+        checkout = Checkout(result, product.productId, accountId)
         val response = client.launchBillingFlow(
             activity, flow.setProductDetailsParamsList(listOf(selection.build())).build()
         )
         if (response.responseCode != BillingResponseCode.OK) {
-            checkout = null
+            clearCheckout()
             sendError(result, response)
+        } else if (checkout != null) {
+            val timeout = Runnable {
+                clearCheckout()?.result?.error("unavailable", null, null)
+            }
+            checkoutTimeout = timeout
+            handler.postDelayed(timeout, 15 * 60 * 1000L)
         }
+    }
+
+    private fun completeMatchingCheckout(purchases: List<Purchase>) {
+        val current = checkout ?: return
+        val matches = purchases.filter {
+            current.productId in it.products &&
+                it.accountIdentifiers?.obfuscatedAccountId == current.accountId
+        }
+        if (matches.isNotEmpty()) {
+            clearCheckout()
+            current.result.success(matches.map(::encodePurchase))
+        }
+    }
+
+    private fun clearCheckout(): Checkout? {
+        checkoutTimeout?.let(handler::removeCallbacks)
+        checkoutTimeout = null
+        val current = checkout
+        checkout = null
+        return current
     }
 
     private fun whenConnected(result: MethodChannel.Result, action: () -> Unit) {
         if (closed) {
-            result.error("unavailable", null, null)
+            result.error("not_started", null, null)
             return
         }
         if (client.isReady) {
@@ -224,16 +267,19 @@ internal class PlayBilling(
         "pending" to (purchase.purchaseState == Purchase.PurchaseState.PENDING),
     )
 
-    private fun sendError(result: MethodChannel.Result, response: BillingResult) {
-        val code = if (response.responseCode == BillingResponseCode.ITEM_ALREADY_OWNED) "already_owned" else "unavailable"
+    private fun sendError(result: MethodChannel.Result, response: BillingResult, started: Boolean = false) {
+        val code = when {
+            response.responseCode == BillingResponseCode.ITEM_ALREADY_OWNED -> "already_owned"
+            !started -> "not_started"
+            else -> "unavailable"
+        }
         result.error(code, null, response.responseCode)
     }
 
     fun close() {
         closed = true
         channel.setMethodCallHandler(null)
-        checkout?.error("unavailable", null, null)
-        checkout = null
+        clearCheckout()?.result?.error("unavailable", null, null)
         notifyConnection(BillingResult.newBuilder().setResponseCode(BillingResponseCode.SERVICE_DISCONNECTED).build())
         client.endConnection()
     }

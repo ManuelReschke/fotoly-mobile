@@ -121,37 +121,102 @@ class _GooglePlaySubscriptionScreenState
 
   Future<void> _buy(GooglePlayProduct product) => _run((client) async {
     final s = context.l10nRead;
+    final previousReplacementId = _catalog?.replacementId;
+    await _load(client);
+    if (!_sameAccount) return;
+    if (_unavailable) {
+      _message(s.playVerificationFailed);
+      return;
+    }
     final catalog = _catalog;
-    if (catalog == null || _unavailable) return;
+    final selectable = catalog?.products.any(
+      (candidate) =>
+          candidate.productId == product.productId &&
+          candidate.basePlanId == product.basePlanId,
+    );
+    if (catalog == null ||
+        selectable != true ||
+        catalog.replacementId != previousReplacementId ||
+        (catalog.replacementId != null && _replacement == null) ||
+        !_prices.containsKey((product.productId, product.basePlanId))) {
+      _message(s.playCheckoutChanged);
+      return;
+    }
+
+    GooglePlayCheckout? checkout;
     try {
+      checkout = await client.beginGooglePlayCheckout(
+        product,
+        replacementId: catalog.replacementId,
+      );
+      if (!_sameAccount) {
+        await _releaseCheckout(client, checkout);
+        return;
+      }
       final purchases = await _billing.buy(
-        catalog,
+        checkout,
         product,
         replacement: _replacement,
       );
-      if (!_sameAccount || purchases.isEmpty) return;
+      if (purchases.isEmpty) {
+        await _releaseCheckout(client, checkout);
+        return;
+      }
+      if (!_sameAccount) return;
       final statuses = await _billing.sync(client, purchases);
+      if (!statuses.contains(GooglePlayPurchaseStatus.pending)) {
+        await _releaseCheckout(client, checkout);
+      }
       if (!_sameAccount) return;
       _showResult(statuses);
       await _load(client, syncedStatus: statuses);
     } on PlatformException catch (error) {
+      if (checkout != null &&
+          {'not_started', 'already_owned'}.contains(error.code)) {
+        await _releaseCheckout(client, checkout);
+      }
       if (!_sameAccount) return;
       if (error.code == 'already_owned') {
         await _load(client, showRestoreResult: true);
       } else {
+        if (error.code != 'not_started') setState(() => _unavailable = true);
         _message(s.playPurchaseFailed);
       }
+    } on PixelfoxApiException catch (error) {
+      if (!_sameAccount) return;
+      if (checkout == null && error.statusCode == 409) {
+        await _load(client);
+        if (_sameAccount) _message(s.playCheckoutChanged);
+      } else {
+        setState(() => _unavailable = true);
+        _message(s.playVerificationFailed);
+      }
     } catch (_) {
-      if (_sameAccount) _message(s.playVerificationFailed);
+      if (!_sameAccount) return;
+      setState(() => _unavailable = true);
+      _message(s.playVerificationFailed);
     }
   });
+
+  Future<void> _releaseCheckout(
+    PixelfoxApiClient client,
+    GooglePlayCheckout checkout,
+  ) async {
+    try {
+      await client.releaseGooglePlayCheckout(checkout.id);
+    } catch (_) {
+      // The server expires abandoned checkout reservations.
+    }
+  }
 
   void _showResult(
     Set<GooglePlayPurchaseStatus> statuses, {
     bool restored = false,
   }) {
     final s = context.l10nRead;
-    if (statuses.contains(GooglePlayPurchaseStatus.active)) {
+    if (statuses.contains(GooglePlayPurchaseStatus.duplicate)) {
+      _message(s.playDuplicate);
+    } else if (statuses.contains(GooglePlayPurchaseStatus.active)) {
       _message(restored ? s.playRestored : s.playActivated);
     } else if (statuses.contains(GooglePlayPurchaseStatus.pending)) {
       _message(s.playPending);
