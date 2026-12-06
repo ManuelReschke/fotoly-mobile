@@ -1119,21 +1119,71 @@ class AppStringsDe extends AppStrings {
   String get premiumUpsellAlbumsBenefit => '50 Alben · 50 MB pro Foto';
 
   @override
-  String get premiumUpsellPriceAmount => 'ab 3,33 €';
-
-  @override
-  String get premiumUpsellPriceCaption => 'im Monat';
-
-  @override
-  String get premiumUpsellPriceNote =>
-      'Jahresabo mit 2 Monaten gratis · oder 3,99 € monatlich';
-
-  @override
   String get premiumUpsellCta => 'Premium freischalten';
 
   @override
-  String get premiumUpsellOpenFailed =>
-      'Die Preisseite konnte nicht geöffnet werden.';
+  String get playSubscriptions => 'Google-Play-Abos';
+
+  @override
+  String get playSubscribe => 'Abonnieren';
+
+  @override
+  String get playUpgrade => 'Wechseln';
+
+  @override
+  String get playPremiumLimits => '200 GB Speicher · 50 MB pro Foto';
+
+  @override
+  String get playPremiumMaxLimits => '1 TB Speicher · 100 MB pro Foto';
+
+  @override
+  String get playAutoRenew =>
+      'Abos verlängern sich automatisch. Du kannst sie in Google Play kündigen.';
+
+  @override
+  String get playRestore => 'Google-Play-Käufe wiederherstellen';
+
+  @override
+  String get playManage => 'Abos in Google Play verwalten';
+
+  @override
+  String get playManageFailed => 'Google Play konnte nicht geöffnet werden.';
+
+  @override
+  String get playUnavailable =>
+      'Für dieses Konto sind gerade keine Google-Play-Angebote verfügbar.';
+
+  @override
+  String get playUpgradeAccount =>
+      'Verwende für den Wechsel das Google-Play-Konto, mit dem du dein aktuelles Abo gekauft hast.';
+
+  @override
+  String get playActivated => 'Dein Google-Play-Abo ist aktiv.';
+
+  @override
+  String get playRestored => 'Dein Google-Play-Abo wurde wiederhergestellt.';
+
+  @override
+  String get playPending =>
+      'Deine Zahlung ist noch offen. Fotoly schaltet den Tarif frei, sobald Google Play sie bestätigt.';
+
+  @override
+  String get playNothingToRestore =>
+      'Für dieses Fotoly-Konto wurde kein aktiver Google-Play-Kauf gefunden.';
+
+  @override
+  String get playPurchaseFailed =>
+      'Der Kauf konnte in Google Play nicht gestartet werden.';
+
+  @override
+  String get playVerificationFailed =>
+      'Der Kauf konnte noch nicht bestätigt werden. Versuche, deine Google-Play-Käufe wiederherzustellen.';
+
+  @override
+  String playMonthly(String price) => '$price pro Monat';
+
+  @override
+  String playYearly(String price) => '$price pro Jahr';
 
   @override
   String get offlineBanner =>

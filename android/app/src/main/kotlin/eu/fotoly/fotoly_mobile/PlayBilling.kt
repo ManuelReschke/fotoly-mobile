@@ -1,0 +1,240 @@
+package eu.fotoly.fotoly_mobile
+
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClient.BillingResponseCode
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingFlowParams
+import com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.PendingPurchasesParams
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+
+internal class PlayBilling(
+    private val activity: MainActivity,
+    messenger: BinaryMessenger,
+) {
+    private val channel = MethodChannel(messenger, "eu.fotoly/google_play_billing")
+    private val waiters = mutableListOf<(BillingResult) -> Unit>()
+    private var checkout: MethodChannel.Result? = null
+    private var closed = false
+
+    private val client = BillingClient.newBuilder(activity)
+        .setListener { result, purchases ->
+            activity.runOnUiThread {
+                val response = checkout
+                checkout = null
+                if (response != null) {
+                    when (result.responseCode) {
+                        BillingResponseCode.OK -> response.success(purchases.orEmpty().map(::encodePurchase))
+                        BillingResponseCode.USER_CANCELED -> response.success(emptyList<Any>())
+                        else -> sendError(response, result)
+                    }
+                }
+            }
+        }
+        .enablePendingPurchases(
+            PendingPurchasesParams.newBuilder().enableOneTimeProducts().enablePrepaidPlans().build()
+        )
+        .enableAutoServiceReconnection()
+        .build()
+
+    init {
+        channel.setMethodCallHandler(::handle)
+    }
+
+    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "products" -> {
+                val ids = call.argument<List<String>>("productIds").orEmpty().distinct()
+                if (ids.isEmpty()) {
+                    result.success(emptyList<Any>())
+                    return
+                }
+                queryProducts(ids, result) { products ->
+                    result.success(products.flatMap { product ->
+                        basePlans(product).map { offer ->
+                            val phase = offer.pricingPhases.pricingPhaseList.single()
+                            mapOf(
+                                "productId" to product.productId,
+                                "basePlanId" to offer.basePlanId,
+                                "price" to phase.formattedPrice,
+                                "billingPeriod" to phase.billingPeriod,
+                            )
+                        }
+                    })
+                }
+            }
+            "purchases" -> queryPurchases(result) { purchases ->
+                result.success(purchases.map(::encodePurchase))
+            }
+            "buy" -> {
+                val productId = call.argument<String>("productId")
+                val basePlanId = call.argument<String>("basePlanId")
+                val accountId = call.argument<String>("accountId")
+                val billingPeriod = call.argument<String>("billingPeriod")
+                if (productId.isNullOrBlank() || basePlanId.isNullOrBlank() ||
+                    accountId.isNullOrBlank() || billingPeriod.isNullOrBlank()) {
+                    result.error("invalid_arguments", null, null)
+                    return
+                }
+                val oldToken = call.argument<String>("replacementToken")
+                val oldProductId = call.argument<String>("replacementProductId")
+                queryProducts(listOf(productId), result) { products ->
+                    val product = products.firstOrNull { it.productId == productId }
+                    val offer = product?.let {
+                        basePlans(it).firstOrNull { plan ->
+                            plan.basePlanId == basePlanId &&
+                                plan.pricingPhases.pricingPhaseList.single().billingPeriod == billingPeriod
+                        }
+                    }
+                    if (product == null || offer == null) {
+                        result.error("unavailable", null, null)
+                    } else {
+                        launch(result, product, offer, accountId, oldToken, oldProductId)
+                    }
+                }
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun basePlans(product: ProductDetails): List<ProductDetails.SubscriptionOfferDetails> =
+        product.subscriptionOfferDetails.orEmpty().filter {
+            it.offerId == null && it.pricingPhases.pricingPhaseList.singleOrNull()?.recurrenceMode ==
+                ProductDetails.RecurrenceMode.INFINITE_RECURRING
+        }
+
+    private fun queryProducts(
+        productIds: List<String>,
+        result: MethodChannel.Result,
+        onSuccess: (List<ProductDetails>) -> Unit,
+    ) = whenConnected(result) {
+        val params = QueryProductDetailsParams.newBuilder().setProductList(
+            productIds.map { id ->
+                QueryProductDetailsParams.Product.newBuilder().setProductId(id)
+                    .setProductType(BillingClient.ProductType.SUBS).build()
+            }
+        ).build()
+        client.queryProductDetailsAsync(params) { response, products ->
+            activity.runOnUiThread {
+                if (response.responseCode == BillingResponseCode.OK) {
+                    onSuccess(products.productDetailsList)
+                } else {
+                    sendError(result, response)
+                }
+            }
+        }
+    }
+
+    private fun queryPurchases(result: MethodChannel.Result, onSuccess: (List<Purchase>) -> Unit) =
+        whenConnected(result) {
+            val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
+            client.queryPurchasesAsync(params) { response, purchases ->
+                activity.runOnUiThread {
+                    if (response.responseCode == BillingResponseCode.OK) {
+                        onSuccess(purchases)
+                    } else {
+                        sendError(result, response)
+                    }
+                }
+            }
+        }
+
+    private fun launch(
+        result: MethodChannel.Result,
+        product: ProductDetails,
+        offer: ProductDetails.SubscriptionOfferDetails,
+        accountId: String,
+        oldToken: String?,
+        oldProductId: String?,
+    ) {
+        if (closed || checkout != null) {
+            result.error("unavailable", null, null)
+            return
+        }
+        val selection = BillingFlowParams.ProductDetailsParams.newBuilder()
+            .setProductDetails(product).setOfferToken(offer.offerToken)
+        val flow = BillingFlowParams.newBuilder().setObfuscatedAccountId(accountId)
+        if (oldToken != null && oldProductId != null) {
+            selection.setSubscriptionProductReplacementParams(
+                SubscriptionProductReplacementParams.newBuilder()
+                    .setOldProductId(oldProductId)
+                    .setReplacementMode(SubscriptionProductReplacementParams.ReplacementMode.CHARGE_FULL_PRICE)
+                    .build()
+            )
+            flow.setSubscriptionUpdateParams(
+                BillingFlowParams.SubscriptionUpdateParams.newBuilder().setOldPurchaseToken(oldToken).build()
+            )
+        }
+        checkout = result
+        val response = client.launchBillingFlow(
+            activity, flow.setProductDetailsParamsList(listOf(selection.build())).build()
+        )
+        if (response.responseCode != BillingResponseCode.OK) {
+            checkout = null
+            sendError(result, response)
+        }
+    }
+
+    private fun whenConnected(result: MethodChannel.Result, action: () -> Unit) {
+        if (closed) {
+            result.error("unavailable", null, null)
+            return
+        }
+        if (client.isReady) {
+            action()
+            return
+        }
+        waiters.add { response ->
+            if (response.responseCode == BillingResponseCode.OK && !closed) {
+                action()
+            } else {
+                sendError(result, response)
+            }
+        }
+        if (waiters.size > 1) return
+        client.startConnection(object : BillingClientStateListener {
+            override fun onBillingSetupFinished(response: BillingResult) {
+                activity.runOnUiThread { notifyConnection(response) }
+            }
+            override fun onBillingServiceDisconnected() {
+                activity.runOnUiThread {
+                    notifyConnection(BillingResult.newBuilder()
+                        .setResponseCode(BillingResponseCode.SERVICE_DISCONNECTED).build())
+                }
+            }
+        })
+    }
+
+    private fun notifyConnection(response: BillingResult) {
+        val callbacks = waiters.toList()
+        waiters.clear()
+        callbacks.forEach { it(response) }
+    }
+
+    private fun encodePurchase(purchase: Purchase): Map<String, Any> = mapOf(
+        "token" to purchase.purchaseToken,
+        "productIds" to purchase.products,
+        "pending" to (purchase.purchaseState == Purchase.PurchaseState.PENDING),
+    )
+
+    private fun sendError(result: MethodChannel.Result, response: BillingResult) {
+        val code = if (response.responseCode == BillingResponseCode.ITEM_ALREADY_OWNED) "already_owned" else "unavailable"
+        result.error(code, null, response.responseCode)
+    }
+
+    fun close() {
+        closed = true
+        channel.setMethodCallHandler(null)
+        checkout?.error("unavailable", null, null)
+        checkout = null
+        notifyConnection(BillingResult.newBuilder().setResponseCode(BillingResponseCode.SERVICE_DISCONNECTED).build())
+        client.endConnection()
+    }
+}

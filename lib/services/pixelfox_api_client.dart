@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../config/app_brand.dart';
 import '../models/album_sharing.dart';
+import '../models/google_play_subscription.dart';
 import '../models/pixelfox_album.dart';
 import '../models/pixelfox_image.dart';
 import '../models/upload_result.dart';
@@ -861,6 +862,33 @@ class PixelfoxApiClient {
     _ensureSuccess(response, 'Could not update album categories');
     final json = _readMap(response, 'Could not update album categories');
     return _categoryList(json['categories']);
+  }
+
+  Future<GooglePlayCatalog> getGooglePlayCatalog() async {
+    final json = await _getJson(
+      Uri.parse(ApiConfig.googlePlayCatalogUrl(root: _apiRoot)),
+      'Could not load Google Play subscriptions',
+    );
+    return GooglePlayCatalog.fromJson(json);
+  }
+
+  Future<GooglePlayPurchaseStatus> verifyGooglePlayPurchase(
+    String token,
+  ) async {
+    // Purchase tokens must stay out of request logs and exceptions.
+    final response = await _http.post(
+      Uri.parse(ApiConfig.googlePlayVerifyUrl(root: _apiRoot)),
+      headers: {..._authHeaders, 'Content-Type': 'application/json'},
+      body: jsonEncode({'purchase_token': token}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw PixelfoxApiException(
+        'Could not verify Google Play purchase',
+        statusCode: response.statusCode,
+      );
+    }
+    final json = _readMap(response, 'Could not verify Google Play purchase');
+    return GooglePlayPurchaseStatus.values.byName(json['status'] as String);
   }
 
   Future<Map<String, dynamic>> _getJson(Uri uri, String fallback) async {

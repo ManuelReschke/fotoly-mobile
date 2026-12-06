@@ -16,7 +16,7 @@ import '../theme/app_theme.dart';
 import '../widgets/backup_status_view.dart';
 import '../widgets/branded_app_bar.dart';
 import '../widgets/home_welcome_header.dart';
-import '../widgets/premium_upsell_card.dart';
+import 'google_play_subscription_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -171,8 +171,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final settings = context.watch<SettingsService>();
     final hasPending = controls.pending > 0;
     final unlockPlan = !hasPending && controls.plan != null;
-    final purchaseOffer = externalPremiumCheckoutEnabled() && unlockPlan;
-    final planBlocked = unlockPlan && !externalPremiumCheckoutEnabled();
+    final purchaseOffer = googlePlayCheckoutSupported() && unlockPlan;
+    final planBlocked = unlockPlan && !googlePlayCheckoutSupported();
     final blockedOnly =
         !hasPending && controls.tooLarge > 0 && controls.plan == null;
     final allSecured =
@@ -258,7 +258,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             : backup.tooLargeImages,
                         maxUploadBytes: auth.profile?.maxUploadBytes,
                         onUnlockPlan: purchaseOffer
-                            ? () => launchPricingPage(context)
+                            ? () => openGooglePlaySubscriptions(
+                                context,
+                                minimumPlan: controls.plan,
+                              )
                             : null,
                         securedCount: status.isWorking
                             ? 0
@@ -329,7 +332,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               controls.running || blockedOnly || planBlocked
                               ? null
                               : purchaseOffer
-                              ? () => launchPricingPage(context)
+                              ? () => openGooglePlaySubscriptions(
+                                  context,
+                                  minimumPlan: controls.plan,
+                                )
                               : () => _onBackupPressed(backup, settings),
                           icon: Icon(
                             controls.running

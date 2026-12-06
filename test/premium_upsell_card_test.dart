@@ -15,6 +15,7 @@ import 'package:fotoly_mobile/services/settings_service.dart';
 import 'package:fotoly_mobile/services/storage.dart';
 import 'package:fotoly_mobile/theme/theme_mode_controller.dart';
 import 'package:fotoly_mobile/widgets/premium_upsell_card.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import 'fake_api_http.dart';
@@ -49,41 +50,46 @@ String profileWithPlan(String plan) {
 }
 
 void main() {
-  testWidgets('premium card shows the offer without a checkout button', (
-    tester,
-  ) async {
-    var taps = 0;
-    await pumpCard(
-      tester,
-      PremiumUpsellCard(onPressed: () => taps++),
-      locale: AppLocale.de,
-    );
+  testWidgets(
+    'non-Play platforms show the offer without checkout',
+    (tester) async {
+      var taps = 0;
+      await pumpCard(
+        tester,
+        PremiumUpsellCard(onPressed: () => taps++),
+        locale: AppLocale.de,
+      );
 
-    expect(find.text('Mehr Platz für deine Fotos'), findsOneWidget);
-    expect(find.text('200 GB Speicher'), findsOneWidget);
-    expect(find.text('Keine Werbung'), findsOneWidget);
-    expect(find.text('50 Alben · 50 MB pro Foto'), findsOneWidget);
-    expect(find.text('ab 3,33 €'), findsOneWidget);
-    expect(find.text('Premium freischalten'), findsNothing);
-    expect(find.byKey(const Key('premium-upsell-cta')), findsNothing);
-    expect(taps, 0);
-  });
+      expect(find.text('Mehr Platz für deine Fotos'), findsOneWidget);
+      expect(find.text('200 GB Speicher'), findsOneWidget);
+      expect(find.text('Keine Werbung'), findsOneWidget);
+      expect(find.text('50 Alben · 50 MB pro Foto'), findsOneWidget);
+      expect(find.text('Premium freischalten'), findsNothing);
+      expect(find.byKey(const Key('premium-upsell-cta')), findsNothing);
+      expect(taps, 0);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.linux}),
+  );
 
-  testWidgets('english copy names the monthly price', (tester) async {
-    await pumpCard(tester, const PremiumUpsellCard());
+  testWidgets(
+    'Android premium offer opens checkout without quoting a web price',
+    (tester) async {
+      var taps = 0;
+      await pumpCard(tester, PremiumUpsellCard(onPressed: () => taps++));
 
-    expect(find.text('More room for your photos'), findsOneWidget);
-    expect(find.text('from €3.33'), findsOneWidget);
-    expect(find.text('Unlock Premium'), findsNothing);
-  });
+      expect(find.text('More room for your photos'), findsOneWidget);
+      expect(find.text('from €3.33'), findsNothing);
+      await tester.tap(find.text('Unlock Premium'));
+      expect(taps, 1);
+    },
+  );
 
   testWidgets('settings shows the upsell only for a free account', (
     tester,
   ) async {
     await _pumpSettings(tester, plan: 'free');
     expect(find.text('More room for your photos'), findsOneWidget);
-    expect(find.text('from €3.33'), findsOneWidget);
-    expect(find.text('Unlock Premium'), findsNothing);
+    expect(find.text('Unlock Premium'), findsOneWidget);
     expect(find.text('Fotoly storage'), findsOneWidget);
 
     await _pumpSettings(tester, plan: 'premium');
@@ -154,105 +160,88 @@ void main() {
     );
   });
 
-  testWidgets(
-    'launchPricingPage does not open pricing while checkout links are off',
-    (tester) async {
-      const handoff = 'https://fotoly.eu/auth/app?code=once&next=%2Fpricing';
-      final fake = FakeApiHttp(
-        profileBody: profileWithPlan('free'),
-        handoffStatus: 200,
-        handoffBody: '{"url":"$handoff"}',
-      );
-      final auth = await _signedIn(fake);
+  testWidgets('settings buy Premium through Play at the localized price', (
+    tester,
+  ) async {
+    const channel = MethodChannel('eu.fotoly/google_play_billing');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var checkout = false;
+    final calls = <MethodCall>[];
+    const purchase = {
+      'token': 'play-purchase-token',
+      'productIds': ['fotoly-premium'],
+      'pending': false,
+    };
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      if (call.method == 'buy') {
+        checkout = true;
+        return [purchase];
+      }
+      return switch (call.method) {
+        'purchases' => checkout ? [purchase] : [],
+        'products' => [
+          {
+            'productId': 'fotoly-premium',
+            'basePlanId': 'monthly',
+            'price': '£4.49',
+            'billingPeriod': 'P1M',
+          },
+        ],
+        _ => throw MissingPluginException(),
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-      final opened = await _openPricing(
-        tester,
-        auth: auth,
-        opened: (_) => false,
-      );
+    final fake = _PlayApi();
+    await _pumpSettings(tester, plan: 'free', fake: fake);
+    final button = find.byKey(const Key('premium-upsell-cta'));
+    await tester.scrollUntilVisible(
+      button,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Google Play subscriptions'), findsOneWidget);
+    expect(find.text('£4.49 per month'), findsOneWidget);
+    await tester.tap(find.text('Subscribe'));
+    await tester.pumpAndSettle();
 
-      expect(opened, isEmpty);
-      expect(
-        fake.sent.where(
-          (request) => request.url.path.endsWith('/auth/web-handoff'),
-        ),
-        isEmpty,
-      );
-      expect(find.byType(SnackBar), findsNothing);
-    },
-  );
-}
-
-Future<AuthService> _signedIn(FakeApiHttp fake) async {
-  final auth = AuthService(
-    secureStore: MemorySecureStore(),
-    clientFactory: ({apiKey, accessToken}) => PixelfoxApiClient(
-      apiKey: apiKey,
-      accessToken: accessToken,
-      httpClient: fake,
-    ),
-  );
-  final loggedIn = await auth.loginWithApiKey('test-api-key-xyz');
-  expect(loggedIn, isTrue);
-  return auth;
-}
-
-Future<List<Uri>> _openPricing(
-  WidgetTester tester, {
-  AuthService? auth,
-  bool Function(Uri url)? opened,
-}) async {
-  final launched = <Uri>[];
-  final locale = LocaleController(prefs: MemoryPrefsStore());
-  await locale.setLocale(AppLocale.en);
-  await tester.binding.setSurfaceSize(const Size(390, 800));
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-
-  await tester.pumpWidget(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider<LocaleController>.value(value: locale),
-        if (auth != null)
-          ChangeNotifierProvider<AuthService>.value(value: auth),
-      ],
-      child: MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () {
-                launchPricingPage(
-                  context,
-                  launch: (url) async {
-                    launched.add(url);
-                    return opened?.call(url) ?? true;
-                  },
-                );
-              },
-              child: const Text('open-pricing'),
-            ),
-          ),
-        ),
+    expect(calls.singleWhere((call) => call.method == 'buy').arguments, {
+      'accountId': 'play-account-id',
+      'productId': 'fotoly-premium',
+      'basePlanId': 'monthly',
+      'billingPeriod': 'P1M',
+    });
+    expect(fake.purchaseTokens, ['play-purchase-token']);
+    expect(
+      find.text('Your Google Play subscription is active.'),
+      findsOneWidget,
+    );
+    expect(find.text('Subscribe'), findsNothing);
+    expect(
+      fake.sent.where(
+        (request) => request.url.path.endsWith('/auth/web-handoff'),
       ),
-    ),
-  );
-
-  await tester.tap(find.text('open-pricing'));
-  await tester.pumpAndSettle();
-  return launched;
+      isEmpty,
+    );
+  });
 }
 
 Future<void> _pumpSettings(
   WidgetTester tester, {
   required String plan,
   AppLocale locale = AppLocale.en,
+  FakeApiHttp? fake,
 }) async {
-  final fake = FakeApiHttp(profileBody: profileWithPlan(plan));
+  final http = fake ?? FakeApiHttp(profileBody: profileWithPlan(plan));
   final auth = AuthService(
     secureStore: MemorySecureStore(),
     clientFactory: ({apiKey, accessToken}) => PixelfoxApiClient(
       apiKey: apiKey,
       accessToken: accessToken,
-      httpClient: fake,
+      httpClient: http,
     ),
   );
   final loggedIn = await auth.loginWithApiKey('k');
@@ -284,4 +273,53 @@ Future<void> _pumpSettings(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 800));
+}
+
+class _PlayApi extends FakeApiHttp {
+  _PlayApi() : super(profileBody: profileWithPlan('free'));
+
+  final purchaseTokens = <String>[];
+
+  @override
+  Future<http.Response> get(Uri url, {Map<String, String>? headers}) async {
+    if (url.path.endsWith('/google-play/catalog')) {
+      return http.Response(
+        jsonEncode({
+          'account_id': 'play-account-id',
+          'has_subscription': purchaseTokens.isNotEmpty,
+          'products': [
+            if (purchaseTokens.isEmpty)
+              {
+                'product_id': 'fotoly-premium',
+                'base_plan_id': 'monthly',
+                'plan': 'premium',
+                'interval': 'month',
+              },
+          ],
+        }),
+        200,
+      );
+    }
+    if (purchaseTokens.isNotEmpty && url.path.endsWith('/user/profile')) {
+      return http.Response(profileWithPlan('premium'), 200);
+    }
+    return super.get(url, headers: headers);
+  }
+
+  @override
+  Future<http.Response> post(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) async {
+    if (url.path.endsWith('/google-play/verify')) {
+      purchaseTokens.add(
+        (jsonDecode(body as String) as Map)['purchase_token'] as String,
+      );
+      expect(headers?['X-API-Key'], 'k');
+      return http.Response('{"status":"active"}', 200);
+    }
+    return super.post(url, headers: headers, body: body, encoding: encoding);
+  }
 }

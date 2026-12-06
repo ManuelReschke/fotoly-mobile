@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/api_config.dart';
 import '../config/app_info.dart';
+import '../config/premium_checkout.dart';
 import '../l10n/l10n_scope.dart';
 import '../l10n/user_error_l10n.dart';
 import '../models/backup_folder.dart';
@@ -24,6 +25,7 @@ import '../widgets/gravatar_avatar.dart';
 import '../widgets/language_card.dart';
 import '../widgets/premium_upsell_card.dart';
 import '../widgets/storage_usage_card.dart';
+import 'google_play_subscription_screen.dart';
 import 'introduction_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -250,6 +252,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (profile.isFreePlan) ...[
               const SizedBox(height: 12),
               const PremiumUpsellCard(),
+            ] else if (googlePlayCheckoutSupported()) ...[
+              ListTile(
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: Text(s.playSubscriptions),
+                onTap: () => openGooglePlaySubscriptions(context),
+              ),
             ],
             const SizedBox(height: 12),
           ],

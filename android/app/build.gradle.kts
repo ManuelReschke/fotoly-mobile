@@ -74,6 +74,10 @@ android {
     }
 }
 
+dependencies {
+    implementation("com.android.billingclient:billing:9.1.0")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

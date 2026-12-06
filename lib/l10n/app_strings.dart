@@ -385,13 +385,27 @@ abstract class AppStrings {
   String get premiumUpsellStorageBenefit;
   String get premiumUpsellAdsBenefit;
   String get premiumUpsellAlbumsBenefit;
-  String get premiumUpsellPriceAmount;
-  String get premiumUpsellPriceCaption;
-  String get premiumUpsellPriceNote;
   String get premiumUpsellCta;
-  String get premiumUpsellOpenFailed;
+  String get playSubscriptions;
+  String get playSubscribe;
+  String get playUpgrade;
+  String get playPremiumLimits;
+  String get playPremiumMaxLimits;
+  String get playAutoRenew;
+  String get playRestore;
+  String get playManage;
+  String get playManageFailed;
+  String get playUnavailable;
+  String get playUpgradeAccount;
+  String get playActivated;
+  String get playRestored;
+  String get playPending;
+  String get playNothingToRestore;
+  String get playPurchaseFailed;
+  String get playVerificationFailed;
+  String playMonthly(String price);
+  String playYearly(String price);
 
-  // —— Offline ——
   String get offlineBanner;
   String get offlineLoginBanner;
   String get offlineBackupBlocked;

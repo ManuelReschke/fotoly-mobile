@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_brand.dart';
-import '../config/premium_checkout.dart';
 import '../l10n/backup_error_l10n.dart';
 import '../l10n/l10n_scope.dart';
 import '../models/backup_status.dart';
@@ -44,7 +43,7 @@ class BackupStatusView extends StatelessWidget {
   /// Profile cap used in the oversized copy. Null hides the number.
   final int? maxUploadBytes;
 
-  /// Opens the pricing page for Premium or Premium Max.
+  /// Opens subscription choices for Premium or Premium Max.
   final VoidCallback? onUnlockPlan;
 
   final int securedCount;
@@ -74,7 +73,6 @@ class BackupStatusView extends StatelessWidget {
   }
 
   Widget _buildForPhase(BuildContext context) {
-    final unlock = externalPremiumCheckoutEnabled() ? onUnlockPlan : null;
     final hero = switch (status.phase) {
       BackupPhase.working => _WorkingHero(status: status),
       BackupPhase.success => _SuccessHero(status: status),
@@ -83,7 +81,7 @@ class BackupStatusView extends StatelessWidget {
         pending: pending,
         tooLarge: tooLarge,
         maxUploadBytes: maxUploadBytes,
-        onUnlockPlan: unlock,
+        onUnlockPlan: onUnlockPlan,
         securedCount: securedCount,
         scanning: scanning,
         onSecureCamera: onSecureCamera,
@@ -104,7 +102,7 @@ class BackupStatusView extends StatelessWidget {
         _OversizedBackupCard(
           files: tooLarge,
           maxUploadBytes: maxUploadBytes,
-          onUnlockPlan: unlock,
+          onUnlockPlan: onUnlockPlan,
           showGrid: false,
         ),
       ],

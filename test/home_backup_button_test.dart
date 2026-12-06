@@ -188,36 +188,38 @@ void main() {
     expect(scanner.calls, 2);
   });
 
-  testWidgets('oversized files disable backup without a checkout button', (
-    tester,
-  ) async {
-    await pumpSuccessHome(tester, oversizedBytes: 30 * 1024 * 1024);
+  testWidgets(
+    'oversized files disable backup on non-Play platforms',
+    (tester) async {
+      await pumpSuccessHome(tester, oversizedBytes: 30 * 1024 * 1024);
 
-    const label = '1 Foto ist zu groß für deinen Tarif';
-    expectLabelFullyInsideFilledButton(tester, label);
-    final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, label),
-    );
-    expect(button.onPressed, isNull);
-    expect(find.text('Premium freischalten'), findsNothing);
-    final reset = find.widgetWithText(OutlinedButton, 'Zurücksetzen');
-    expect(reset, findsOneWidget);
-    expect(
-      tester.getSize(reset).height,
-      tester.getSize(find.widgetWithText(FilledButton, label)).height,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      const label = '1 Foto ist zu groß für deinen Tarif';
+      expectLabelFullyInsideFilledButton(tester, label);
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, label),
+      );
+      expect(button.onPressed, isNull);
+      expect(find.text('Premium freischalten'), findsNothing);
+      final reset = find.widgetWithText(OutlinedButton, 'Zurücksetzen');
+      expect(reset, findsOneWidget);
+      expect(
+        tester.getSize(reset).height,
+        tester.getSize(find.widgetWithText(FilledButton, label)).height,
+      );
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.linux}),
+  );
 
-  testWidgets('Premium Max files do not show a checkout button', (
+  testWidgets('Premium Max upload offer links to Play subscriptions', (
     tester,
   ) async {
     await pumpSuccessHome(tester, oversizedBytes: 60 * 1024 * 1024);
-    expectLabelFullyInsideFilledButton(
-      tester,
-      '1 Foto ist zu groß für deinen Tarif',
-    );
-    expect(find.text('Premium Max freischalten'), findsNothing);
+    const label = 'Premium Max freischalten';
+    expectLabelFullyInsideFilledButton(tester, label);
+    await tester.tap(find.widgetWithText(FilledButton, label));
+    await tester.pumpAndSettle();
+    expect(find.text('Google-Play-Abos'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

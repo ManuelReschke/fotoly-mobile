@@ -1,72 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
-
-import '../config/api_config.dart';
 import '../config/app_brand.dart';
 import '../config/premium_checkout.dart';
 import '../l10n/l10n_scope.dart';
-import '../services/auth_service.dart';
-
-/// Opens a pricing URL outside the app. Tests pass their own launcher.
-typedef PricingPageLauncher = Future<bool> Function(Uri url);
-
-Future<bool> _launchPricingUrl(Uri url) {
-  return launchUrl(url, mode: LaunchMode.externalApplication);
-}
-
-/// Opens pricing in the browser. A signed-in client gets a one-time handoff
-/// URL so the app token is never placed in the address bar. A missing
-/// session or a failed handoff opens the public pricing page instead.
-/// The chosen URL is launched once; a closed browser shows a snackbar.
-Future<void> launchPricingPage(
-  BuildContext context, {
-  PricingPageLauncher? launch,
-}) async {
-  if (!externalPremiumCheckoutEnabled()) return;
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final message = context.l10nRead.premiumUpsellOpenFailed;
-  final open = launch ?? _launchPricingUrl;
-  final target = await _pricingHandoffUri(context) ?? ApiConfig.pricingUrl;
-  final opened = await _openPricingUri(open, target);
-  if (!opened) {
-    messenger?.showSnackBar(SnackBar(content: Text(message)));
-  }
-}
-
-Future<Uri?> _pricingHandoffUri(BuildContext context) async {
-  final client = context.read<AuthService?>()?.client;
-  if (client == null) return null;
-  try {
-    return await client.createWebHandoff(next: '/pricing');
-  } catch (_) {
-    return null;
-  }
-}
-
-Future<bool> _openPricingUri(PricingPageLauncher open, Uri url) async {
-  try {
-    return await open(url);
-  } catch (_) {
-    return false;
-  }
-}
+import '../screens/google_play_subscription_screen.dart';
 
 /// Premium pitch shown under storage for free accounts only.
 class PremiumUpsellCard extends StatelessWidget {
   const PremiumUpsellCard({super.key, this.onPressed});
 
-  /// Replaces the pricing-page launch. Tests use this.
   final VoidCallback? onPressed;
-
-  Future<void> _openPricing(BuildContext context) async {
-    final action = onPressed;
-    if (action != null) {
-      action();
-      return;
-    }
-    await launchPricingPage(context);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -208,33 +150,13 @@ class PremiumUpsellCard extends StatelessWidget {
                     s.premiumUpsellAlbumsBenefit,
                     accent,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    s.premiumUpsellPriceAmount,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    s.premiumUpsellPriceCaption,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.78),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    s.premiumUpsellPriceNote,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.62),
-                    ),
-                  ),
-                  if (externalPremiumCheckoutEnabled()) ...[
+                  if (googlePlayCheckoutSupported()) ...[
                     const SizedBox(height: 14),
                     FilledButton.icon(
                       key: const Key('premium-upsell-cta'),
-                      onPressed: () => _openPricing(context),
+                      onPressed:
+                          onPressed ??
+                          () => openGooglePlaySubscriptions(context),
                       icon: const Icon(Icons.arrow_forward, size: 18),
                       label: Text(s.premiumUpsellCta),
                       style: FilledButton.styleFrom(
