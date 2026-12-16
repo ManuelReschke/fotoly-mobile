@@ -5,34 +5,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fotoly_mobile/models/user_profile.dart';
 
 void main() {
-  test('reads the registration channel and supports older profiles', () {
+  test('reads the registration date and supports older profiles', () {
     const json = <String, dynamic>{'id': 42};
-    for (final channel in RegistrationChannel.values) {
-      final profile = UserProfile.fromJson({
-        ...json,
-        'registration_channel': channel.name,
-      });
-      expect(profile.registrationChannel, channel);
-      expect(profile.toJson()['registration_channel'], channel.name);
-      expect(
-        UserProfile.fromCacheJson(profile.toCacheJson()).registrationChannel,
-        channel,
-      );
-      expect(
-        UserProfile.fromCacheJson(json).registrationChannel,
-        RegistrationChannel.unknown,
-      );
-    }
+    final profile = UserProfile.fromJson({
+      ...json,
+      'created_at': '2026-03-16T08:30:00Z',
+    });
+    expect(profile.createdAt, DateTime.utc(2026, 3, 16, 8, 30));
+    expect(profile.toJson()['created_at'], '2026-03-16T08:30:00.000Z');
     expect(
-      UserProfile.fromJson(json).registrationChannel,
-      RegistrationChannel.unknown,
+      UserProfile.fromCacheJson(profile.toCacheJson()).createdAt,
+      profile.createdAt,
     );
+    expect(UserProfile.fromCacheJson(json).createdAt, isNull);
+    expect(UserProfile.fromJson(json).createdAt, isNull);
     expect(
-      UserProfile.fromJson({
-        ...json,
-        'registration_channel': 'other',
-      }).registrationChannel,
-      RegistrationChannel.unknown,
+      UserProfile.fromJson({...json, 'created_at': 'not-a-date'}).createdAt,
+      isNull,
     );
   });
 
@@ -45,6 +34,7 @@ void main() {
 
     final profile = UserProfile.fromJson(json);
 
+    expect(profile.createdAt, DateTime.utc(2026, 3, 16, 8, 30));
     expect(profile.storageUsedBytes, 734003200);
     expect(profile.storageQuotaBytes, 3149926400);
     expect(profile.storageRemainingBytes, 2415919104);
@@ -114,6 +104,7 @@ void main() {
     expect(restored.username, profile.username);
     expect(restored.email, profile.email);
     expect(restored.plan, profile.plan);
+    expect(restored.createdAt, profile.createdAt);
     expect(restored.maxUploadBytes, profile.maxUploadBytes);
     expect(restored.storageUsedBytes, profile.storageUsedBytes);
     expect(restored.storageQuotaBytes, profile.storageQuotaBytes);

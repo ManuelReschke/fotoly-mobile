@@ -6,11 +6,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/api_config.dart';
 import '../config/app_info.dart';
+import '../config/premium_checkout.dart';
 import '../l10n/l10n_scope.dart';
 import '../l10n/user_error_l10n.dart';
 import '../models/backup_folder.dart';
 import '../models/pixelfox_album.dart';
-import '../models/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/media_access_ui.dart';
 import '../services/settings_service.dart';
@@ -70,6 +70,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openWebsite() async {
+    final s = context.l10nRead;
+    try {
+      final opened = await launchUrl(
+        ApiConfig.websiteHomeUrl,
+        mode: LaunchMode.externalApplication,
+      );
+      if (opened) return;
+    } catch (_) {
+      // The launcher can fail by throwing or by returning false.
+    }
+    _snack(s.openWebsiteFailed);
   }
 
   Future<void> _openAccountDeletionPage() async {
@@ -226,7 +240,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   profile.username,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
-                isThreeLine: true,
+                isThreeLine: profile.createdAt != null,
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -235,12 +249,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ? profile.email
                           : '${s.planLabel(profile.plan)} · ${profile.email}',
                     ),
-                    Text(switch (profile.registrationChannel) {
-                      RegistrationChannel.app => s.registeredViaApp,
-                      RegistrationChannel.web => s.registeredViaWebsite,
-                      RegistrationChannel.unknown =>
-                        s.registrationChannelUnknown,
-                    }),
+                    if (profile.createdAt != null)
+                      Text(s.registeredSince(profile.createdAt!)),
                   ],
                 ),
               ),
@@ -251,7 +261,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               refreshing: _refreshingProfile || auth.loading,
               onRefresh: () => _refreshProfile(),
             ),
-            if (profile.isFreePlan) ...[
+            if (premiumUpsellEnabled() && profile.isFreePlan) ...[
               const SizedBox(height: 12),
               const PremiumUpsellCard(),
             ],
@@ -313,6 +323,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              leading: Icon(Icons.public_outlined, color: scheme.primary),
+              title: Text(s.openWebsite),
+              subtitle: Text(s.openWebsiteSubtitle),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: _openWebsite,
             ),
           ),
           const SizedBox(height: 12),

@@ -21,13 +21,12 @@ class AppStringsDe extends AppStrings {
   String get settingsTitle => 'Einstellungen';
 
   @override
-  String get registeredViaApp => 'Über die App registriert';
-
-  @override
-  String get registeredViaWebsite => 'Über die Website registriert';
-
-  @override
-  String get registrationChannelUnknown => 'Registrierungskanal unbekannt';
+  String registeredSince(DateTime date) {
+    final local = date.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    return 'Dabei seit $day.$month.${local.year}';
+  }
 
   @override
   String get refreshScanTooltip => 'Ordner erneut scannen';
@@ -93,6 +92,16 @@ class AppStringsDe extends AppStrings {
   @override
   String get accountDeletionOpenFailed =>
       'Die Löschseite konnte nicht geöffnet werden.';
+
+  @override
+  String get openWebsite => 'Website öffnen';
+
+  @override
+  String get openWebsiteSubtitle =>
+      'Öffnet die Hauptseite von ${AppBrand.current.websiteHost} im Browser.';
+
+  @override
+  String get openWebsiteFailed => 'Die Website konnte nicht geöffnet werden.';
 
   @override
   String get navBackup => 'Backup';

@@ -77,13 +77,12 @@ void main() {
     expect(find.text('Unlock Premium'), findsNothing);
   });
 
-  testWidgets('settings shows the upsell only for a free account', (
+  testWidgets('settings hides the premium upsell while it is disabled', (
     tester,
   ) async {
     await _pumpSettings(tester, plan: 'free');
-    expect(find.text('More room for your photos'), findsOneWidget);
-    expect(find.text('from €3.33'), findsOneWidget);
-    expect(find.text('Unlock Premium'), findsNothing);
+    expect(find.text('More room for your photos'), findsNothing);
+    expect(find.text('from €3.33'), findsNothing);
     expect(find.text('Fotoly storage'), findsOneWidget);
 
     await _pumpSettings(tester, plan: 'premium');
@@ -157,6 +156,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text('Die Löschseite konnte nicht geöffnet werden.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('settings opens the brand website below the introduction', (
+    tester,
+  ) async {
+    AppBrand.debugOverride(AppBrand.fotoly);
+    addTearDown(AppBrand.debugReset);
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    var launchSucceeds = true;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return launchSucceeds;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await _pumpSettings(tester, plan: 'premium', locale: AppLocale.de);
+    final action = find.text('Website öffnen');
+    await tester.scrollUntilVisible(
+      action,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final intro = find.text('Einführung');
+    expect(
+      tester.getTopLeft(action).dy,
+      greaterThan(tester.getTopLeft(intro).dy),
+    );
+    expect(
+      find.text('Öffnet die Hauptseite von fotoly.eu im Browser.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(calls.single.method, 'launch');
+    expect(calls.single.arguments['url'], 'https://fotoly.eu/');
+    expect(calls.single.arguments['useWebView'], isFalse);
+
+    launchSucceeds = false;
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Die Website konnte nicht geöffnet werden.'),
       findsOneWidget,
     );
   });

@@ -12,9 +12,7 @@ abstract class AppStrings {
   String get appTitle;
   String get homeTitle;
   String get settingsTitle;
-  String get registeredViaApp;
-  String get registeredViaWebsite;
-  String get registrationChannelUnknown;
+  String registeredSince(DateTime date);
   String get refreshScanTooltip;
   String get settingsTooltip;
   String get reset;
@@ -35,6 +33,9 @@ abstract class AppStrings {
   String get deleteAccountConfirmBody;
   String get deleteAccountConfirmAction;
   String get accountDeletionOpenFailed;
+  String get openWebsite;
+  String get openWebsiteSubtitle;
+  String get openWebsiteFailed;
 
   // —— Gallery ——
   String get navBackup;

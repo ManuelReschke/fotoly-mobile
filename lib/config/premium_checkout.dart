@@ -5,3 +5,9 @@
 /// Turn them back on by changing this function. Do not read a server flag,
 /// a preference, or a `--dart-define` here.
 bool externalPremiumCheckoutEnabled() => false;
+
+/// Premium upsell tile in Settings.
+///
+/// Hidden for now; the card and its l10n copy stay in the tree so it can be
+/// turned back on by changing this function.
+bool premiumUpsellEnabled() => false;

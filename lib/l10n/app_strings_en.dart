@@ -21,13 +21,24 @@ class AppStringsEn extends AppStrings {
   String get settingsTitle => 'Settings';
 
   @override
-  String get registeredViaApp => 'Registered via the app';
-
-  @override
-  String get registeredViaWebsite => 'Registered via the website';
-
-  @override
-  String get registrationChannelUnknown => 'Registration channel unknown';
+  String registeredSince(DateTime date) {
+    final local = date.toLocal();
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return 'Member since ${local.day} ${months[local.month - 1]} ${local.year}';
+  }
 
   @override
   String get refreshScanTooltip => 'Refresh folder scan';
@@ -94,6 +105,16 @@ class AppStringsEn extends AppStrings {
   @override
   String get accountDeletionOpenFailed =>
       'Could not open the account deletion page.';
+
+  @override
+  String get openWebsite => 'Open website';
+
+  @override
+  String get openWebsiteSubtitle =>
+      'Opens the main page of ${AppBrand.current.websiteHost} in your browser.';
+
+  @override
+  String get openWebsiteFailed => 'Could not open the website.';
 
   @override
   String get navBackup => 'Backup';
