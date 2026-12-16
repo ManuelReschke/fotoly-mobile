@@ -93,6 +93,13 @@ void main() {
     expect(find.text('More room for your photos'), findsNothing);
   });
 
+  testWidgets('settings localizes the account plan in German', (tester) async {
+    await _pumpSettings(tester, plan: 'free', locale: AppLocale.de);
+
+    expect(find.text('Kostenlos · pete@example.com'), findsOneWidget);
+    expect(find.text('Kostenlos'), findsOneWidget);
+  });
+
   testWidgets('settings opens the Fotoly deletion page after confirmation', (
     tester,
   ) async {

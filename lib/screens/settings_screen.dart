@@ -230,7 +230,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${profile.plan} · ${profile.email}'),
+                    Text(
+                      profile.plan.trim().isEmpty
+                          ? profile.email
+                          : '${s.planLabel(profile.plan)} · ${profile.email}',
+                    ),
                     Text(switch (profile.registrationChannel) {
                       RegistrationChannel.app => s.registeredViaApp,
                       RegistrationChannel.web => s.registeredViaWebsite,

@@ -79,7 +79,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Backing up right now'), findsOneWidget);
+    expect(find.text('Backup in progress'), findsOneWidget);
     expect(find.text('sunset.jpg'), findsOneWidget);
     expect(find.textContaining('1 / 4'), findsOneWidget);
     expect(find.byIcon(Icons.cloud_upload_rounded), findsOneWidget);

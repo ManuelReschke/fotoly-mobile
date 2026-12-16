@@ -797,7 +797,7 @@ class AppStringsEn extends AppStrings {
       'Add new images and they will show up here.';
 
   @override
-  String get backingUpRightNow => 'Backing up right now';
+  String get backingUpRightNow => 'Backup in progress';
 
   @override
   String get allSafeInTheDen => 'All safe in the den!';
@@ -1052,7 +1052,12 @@ class AppStringsEn extends AppStrings {
   String get pixelfoxStorage => '${AppBrand.current.displayName} storage';
 
   @override
-  String planLabel(String plan) => '$plan plan';
+  String planLabel(String plan) => switch (plan.trim().toLowerCase()) {
+    'free' || 'sparfuchs' => 'Free',
+    'premium' => 'Premium',
+    'premium_max' => 'Premium Max',
+    _ => plan.trim(),
+  };
 
   @override
   String get yourCloudQuota => 'Your cloud quota';

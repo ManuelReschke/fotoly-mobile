@@ -118,6 +118,16 @@ void main() {
     expect(de.gallerySortTooltip, 'Bildreihenfolge');
     expect(de.gallerySortNewest, 'Neueste zuerst');
     expect(de.gallerySortOldest, 'Älteste zuerst');
+    expect(de.allSafeInTheDen, 'Alles sicher gespeichert!');
+    expect(de.backingUpRightNow, 'Sicherung läuft');
+    expect(en.backingUpRightNow, 'Backup in progress');
+    expect(de.planLabel('free'), 'Kostenlos');
+    expect(de.planLabel(' SpArFuChS '), 'Kostenlos');
+    expect(de.planLabel('premium'), 'Premium');
+    expect(de.planLabel('premium_max'), 'Premium Max');
+    expect(en.planLabel('free'), 'Free');
+    expect(en.planLabel('premium'), 'Premium');
+    expect(en.planLabel('premium_max'), 'Premium Max');
     expect(en.gallerySortTooltip, 'Photo order');
     expect(en.gallerySortNewest, 'Newest first');
     expect(en.gallerySortOldest, 'Oldest first');

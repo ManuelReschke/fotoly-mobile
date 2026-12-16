@@ -822,10 +822,10 @@ class AppStringsDe extends AppStrings {
       'Neue Bilder erscheinen hier automatisch.';
 
   @override
-  String get backingUpRightNow => 'Sichert gerade';
+  String get backingUpRightNow => 'Sicherung läuft';
 
   @override
-  String get allSafeInTheDen => 'Alles sicher im Bau!';
+  String get allSafeInTheDen => 'Alles sicher gespeichert!';
 
   @override
   String allPhotosSafeMessage(int completed) =>
@@ -1079,7 +1079,12 @@ class AppStringsDe extends AppStrings {
   String get pixelfoxStorage => '${AppBrand.current.displayName} Speicher';
 
   @override
-  String planLabel(String plan) => '$plan Plan';
+  String planLabel(String plan) => switch (plan.trim().toLowerCase()) {
+    'free' || 'sparfuchs' => 'Kostenlos',
+    'premium' => 'Premium',
+    'premium_max' => 'Premium Max',
+    _ => plan.trim(),
+  };
 
   @override
   String get yourCloudQuota => 'Dein Cloud-Kontingent';
