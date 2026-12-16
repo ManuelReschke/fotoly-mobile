@@ -23,9 +23,10 @@ Widget stubImage({
 Future<void> pumpGallery(
   WidgetTester tester, {
   required GalleryService gallery,
+  AppLocale appLocale = AppLocale.en,
 }) async {
   final locale = LocaleController(prefs: MemoryPrefsStore());
-  await locale.setLocale(AppLocale.en);
+  await locale.setLocale(appLocale);
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -214,6 +215,58 @@ void main() {
     await pumpGallery(tester, gallery: gallery);
     expect(find.text('https://example/a.jpg'), findsOneWidget);
     expect(find.text('https://example/b.jpg'), findsOneWidget);
+  });
+
+  testWidgets('secure storage bar shows above the grid in English', (
+    tester,
+  ) async {
+    final gallery = GalleryService(
+      clientProvider: () => PixelfoxApiClient(
+        apiKey: 'k',
+        httpClient: FakeApiHttp(
+          imagesStatus: 200,
+          imagesBody:
+              '{"items":['
+              '{"image_uuid":"a","stable_url":"https://example/a.jpg"}'
+              '],"has_more":false}',
+        ),
+      ),
+    );
+    await pumpGallery(tester, gallery: gallery);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    expect(
+      find.text('These photos are securely stored on Fotoly.eu'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .getTopLeft(
+            find.text('These photos are securely stored on Fotoly.eu'),
+          )
+          .dy,
+      lessThan(tester.getTopLeft(find.text('https://example/a.jpg')).dy),
+    );
+  });
+
+  testWidgets('secure storage bar is localized in German', (tester) async {
+    final gallery = GalleryService(
+      clientProvider: () => PixelfoxApiClient(
+        apiKey: 'k',
+        httpClient: FakeApiHttp(
+          imagesStatus: 200,
+          imagesBody:
+              '{"items":['
+              '{"image_uuid":"a","stable_url":"https://example/a.jpg"}'
+              '],"has_more":false}',
+        ),
+      ),
+    );
+    await pumpGallery(tester, gallery: gallery, appLocale: AppLocale.de);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    expect(
+      find.text('Diese Fotos sind sicher auf Fotoly.eu gespeichert'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('viewer opens with stub image and tap pops', (tester) async {

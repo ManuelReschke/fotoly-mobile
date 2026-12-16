@@ -197,29 +197,76 @@ class _GalleryScreenState extends State<GalleryScreen> {
     final items = gallery.items;
     final itemCount = items.length + (gallery.loadingMore ? 1 : 0);
 
-    return RefreshIndicator(
-      onRefresh: gallery.refresh,
-      child: GridView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          mainAxisSpacing: 2,
-          crossAxisSpacing: 2,
-          childAspectRatio: 1,
+    return Column(
+      children: [
+        _GallerySecureBar(message: s.galleryStoredSecurely),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: gallery.refresh,
+            child: GridView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 2,
+                crossAxisSpacing: 2,
+                childAspectRatio: 1,
+              ),
+              itemCount: itemCount,
+              itemBuilder: (context, index) {
+                if (index >= items.length) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                _maybeLoadMore(gallery, index);
+                final item = items[index];
+                return GestureDetector(
+                  key: ValueKey(item.imageUuid),
+                  onTap: () => _openViewer(index),
+                  child: _tileImage(context, item.stableUrl),
+                );
+              },
+            ),
+          ),
         ),
-        itemCount: itemCount,
-        itemBuilder: (context, index) {
-          if (index >= items.length) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          _maybeLoadMore(gallery, index);
-          final item = items[index];
-          return GestureDetector(
-            key: ValueKey(item.imageUuid),
-            onTap: () => _openViewer(index),
-            child: _tileImage(context, item.stableUrl),
-          );
-        },
+      ],
+    );
+  }
+}
+
+class _GallerySecureBar extends StatelessWidget {
+  const _GallerySecureBar({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        border: Border(
+          bottom: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.lock_outline, size: 16, color: scheme.primary),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

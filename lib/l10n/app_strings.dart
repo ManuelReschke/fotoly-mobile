@@ -40,6 +40,7 @@ abstract class AppStrings {
   String get navBackup;
   String get navGallery;
   String get galleryTitle;
+  String get galleryStoredSecurely;
   String get galleryEmptyTitle;
   String get galleryEmptyBody;
   String get galleryLoadError;

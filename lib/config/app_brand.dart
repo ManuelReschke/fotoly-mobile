@@ -69,6 +69,11 @@ class AppBrand {
   /// Login wordmark, e.g. `FOTOLY.EU` / `PIXELFOX.CC`.
   String get wordmark => websiteHost.toUpperCase();
 
+  /// Display host, e.g. `Fotoly.eu` / `Pixelfox.cc`.
+  String get websiteHostLabel => websiteHost.isEmpty
+      ? websiteHost
+      : '${websiteHost[0].toUpperCase()}${websiteHost.substring(1)}';
+
   String get apiKeyStorageKey => '${id}_api_key';
   String get accessTokenStorageKey => '${id}_access_token';
   String get selectedFoldersKey => '${id}_selected_folders';

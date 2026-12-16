@@ -103,6 +103,14 @@ void main() {
     expect(en.navGallery, 'Gallery');
     expect(de.galleryEmptyTitle, 'Noch keine Bilder');
     expect(en.galleryEmptyTitle, 'No photos yet');
+    expect(
+      de.galleryStoredSecurely,
+      'Diese Fotos sind sicher auf Fotoly.eu gespeichert',
+    );
+    expect(
+      en.galleryStoredSecurely,
+      'These photos are securely stored on Fotoly.eu',
+    );
     expect(de.retry, 'Erneut versuchen');
     expect(en.retry, 'Try again');
     expect(de.galleryLoadError, contains('nicht geladen'));

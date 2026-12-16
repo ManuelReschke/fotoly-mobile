@@ -104,6 +104,10 @@ class AppStringsDe extends AppStrings {
   String get galleryTitle => 'Galerie';
 
   @override
+  String get galleryStoredSecurely =>
+      'Diese Fotos sind sicher auf ${AppBrand.current.websiteHostLabel} gespeichert';
+
+  @override
   String get galleryEmptyTitle => 'Noch keine Bilder';
 
   @override
