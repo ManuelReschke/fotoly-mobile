@@ -160,6 +160,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _confirmRemoveFolder(String path) async {
+    final s = context.l10nRead;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.removeFolderConfirmTitle),
+        content: Text(s.removeFolderConfirmBody(path)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(s.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(s.removeFolderConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await context.read<SettingsService>().removeFolder(path);
+  }
+
   Future<void> _pickFolder() async {
     final s = context.l10nRead;
     if (!_folderPickerSupported) {
@@ -273,7 +296,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             picking: _picking,
             onPickFolder: _pickFolder,
             onAddPath: _addManual,
-            onRemoveFolder: settings.removeFolder,
+            onRemoveFolder: _confirmRemoveFolder,
             onChangeAlbum: _changeAlbum,
           ),
           const SizedBox(height: 12),
