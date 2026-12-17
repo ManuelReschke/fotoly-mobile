@@ -915,6 +915,16 @@ class AppStringsDe extends AppStrings {
   String get removeFolderTooltip => 'Ordner entfernen';
 
   @override
+  String get removeFolderConfirmTitle => 'Ordner entfernen?';
+
+  @override
+  String removeFolderConfirmBody(String path) =>
+      'Der Ordner $path wird nicht mehr gesichert. Bereits gesicherte Fotos bleiben auf Fotoly.eu erhalten.';
+
+  @override
+  String get removeFolderConfirmAction => 'Entfernen';
+
+  @override
   String get pickFolder => 'Ordner wählen';
 
   @override

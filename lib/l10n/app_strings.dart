@@ -309,6 +309,9 @@ abstract class AppStrings {
   String get webFolderHint;
   String get addPhotoFolderHint;
   String get removeFolderTooltip;
+  String get removeFolderConfirmTitle;
+  String removeFolderConfirmBody(String path);
+  String get removeFolderConfirmAction;
   String get pickFolder;
   String get pickFolderNotOnWeb;
   String get pastePathLabel;

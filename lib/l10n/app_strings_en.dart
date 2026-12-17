@@ -901,6 +901,16 @@ class AppStringsEn extends AppStrings {
   String get removeFolderTooltip => 'Remove folder';
 
   @override
+  String get removeFolderConfirmTitle => 'Remove folder?';
+
+  @override
+  String removeFolderConfirmBody(String path) =>
+      'The folder $path will no longer be backed up. Photos already backed up stay on Fotoly.eu.';
+
+  @override
+  String get removeFolderConfirmAction => 'Remove';
+
+  @override
   String get pickFolder => 'Pick folder';
 
   @override
