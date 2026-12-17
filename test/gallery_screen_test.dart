@@ -123,6 +123,27 @@ void main() {
     expect(find.text('Upload photos from the Backup tab.'), findsOneWidget);
   });
 
+  testWidgets('empty state pull to refresh reloads images', (tester) async {
+    final fake = FakeApiHttp(
+      imagesStatus: 200,
+      imagesBody: '{"items":[],"has_more":false}',
+    );
+    final gallery = GalleryService(
+      clientProvider: () => PixelfoxApiClient(apiKey: 'k', httpClient: fake),
+    );
+    await pumpGallery(tester, gallery: gallery);
+    expect(find.text('No photos yet'), findsOneWidget);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+
+    await tester.fling(find.text('No photos yet'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    final imageGets = fake.sent
+        .where((request) => request.url.path.endsWith('/images'))
+        .length;
+    expect(imageGets, 2);
+  });
+
   testWidgets('error state shows retry', (tester) async {
     final gallery = GalleryService(
       clientProvider: () => PixelfoxApiClient(
