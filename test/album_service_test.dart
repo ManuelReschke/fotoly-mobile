@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fotoly_mobile/models/pixelfox_album.dart';
 import 'package:fotoly_mobile/services/album_service.dart';
+import 'package:fotoly_mobile/services/network_failure.dart';
 import 'package:fotoly_mobile/services/pixelfox_api_client.dart';
 import 'package:http/http.dart' as http;
 
@@ -107,7 +108,121 @@ void main() {
     await refresh;
 
     expect(service.albums, isEmpty);
-    expect(client.closed, isTrue);
+    expect(client.closeCount, 1);
+  });
+
+  test(
+    'transport failure before the first load is an unreachable network error',
+    () async {
+      final client = _ClosingAlbumClient(
+        FakeApiHttp(transportError: http.ClientException('offline')),
+      );
+      final service = AlbumService(clientProvider: () => client);
+
+      await service.refresh();
+
+      expect(service.loaded, isFalse);
+      expect(service.loading, isFalse);
+      expect(service.albums, isEmpty);
+      expect(service.error, NetworkErrorCodes.unreachable);
+      expect(service.snackMessage, isNull);
+      expect(client.closeCount, 1);
+    },
+  );
+
+  testWidgets(
+    'a hung album list times out as unreachable and closes the client once',
+    (tester) async {
+      final hung = Completer<http.Response>();
+      final client = _AlbumListClient(hung.future);
+      final service = AlbumService(clientProvider: () => client);
+      final pending = service.refresh();
+      await tester.pump(kReachabilityTimeout);
+      await tester.pump();
+
+      expect(service.loaded, isFalse);
+      expect(service.loading, isFalse);
+      expect(service.albums, isEmpty);
+      expect(service.error, NetworkErrorCodes.unreachable);
+      expect(service.snackMessage, isNull);
+      expect(client.closeCount, 1);
+
+      hung.complete(http.Response('{"albums":[{"id":9,"title":"Late"}]}', 200));
+      await pending;
+      expect(service.albums, isEmpty);
+      expect(service.error, NetworkErrorCodes.unreachable);
+      expect(client.closeCount, 1);
+    },
+  );
+
+  test(
+    'transport failure after a load keeps albums and sets the network snack',
+    () async {
+      var offline = false;
+      final service = AlbumService(
+        clientProvider: () => PixelfoxApiClient(
+          apiKey: 'k',
+          httpClient: offline
+              ? FakeApiHttp(transportError: http.ClientException('offline'))
+              : FakeApiHttp(
+                  albumsBody:
+                      '{"albums":[{"id":2,"title":"Zebra","image_count":3}]}',
+                ),
+        ),
+      );
+
+      await service.refresh();
+      offline = true;
+      await service.refresh();
+
+      expect(service.loaded, isTrue);
+      expect(service.loading, isFalse);
+      expect(service.albums.single.title, 'Zebra');
+      expect(service.error, isNull);
+      expect(service.snackMessage, NetworkErrorCodes.unreachable);
+    },
+  );
+
+  test(
+    'an album API error after a load keeps albums and snacks the server message',
+    () async {
+      var fail = false;
+      final service = AlbumService(
+        clientProvider: () => PixelfoxApiClient(
+          apiKey: 'k',
+          httpClient: fail
+              ? FakeApiHttp(albumsStatus: 500, albumsBody: '{}')
+              : FakeApiHttp(
+                  albumsBody:
+                      '{"albums":[{"id":2,"title":"Zebra","image_count":3}]}',
+                ),
+        ),
+      );
+
+      await service.refresh();
+      fail = true;
+      await service.refresh();
+
+      expect(service.loaded, isTrue);
+      expect(service.albums.single.title, 'Zebra');
+      expect(service.error, isNull);
+      expect(service.snackMessage, 'Could not load albums');
+    },
+  );
+
+  test('an album API error stays the server message', () async {
+    final service = AlbumService(
+      clientProvider: () => PixelfoxApiClient(
+        apiKey: 'k',
+        httpClient: FakeApiHttp(albumsStatus: 500, albumsBody: '{}'),
+      ),
+    );
+
+    await service.refresh();
+
+    expect(service.loaded, isFalse);
+    expect(service.error, 'Could not load albums');
+    expect(service.snackMessage, isNull);
   });
 }
 
@@ -115,11 +230,24 @@ class _AlbumListClient extends PixelfoxApiClient {
   _AlbumListClient(Future<http.Response> response)
     : super(apiKey: 'k', httpClient: _HeldAlbumListHttp(response));
 
-  bool closed = false;
+  int closeCount = 0;
 
   @override
   void close() {
-    closed = true;
+    closeCount++;
+    super.close();
+  }
+}
+
+class _ClosingAlbumClient extends PixelfoxApiClient {
+  _ClosingAlbumClient(FakeApiHttp httpClient)
+    : super(apiKey: 'k', httpClient: httpClient);
+
+  int closeCount = 0;
+
+  @override
+  void close() {
+    closeCount++;
     super.close();
   }
 }

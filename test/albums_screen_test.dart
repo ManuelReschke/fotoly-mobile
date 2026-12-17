@@ -10,6 +10,7 @@ import 'package:fotoly_mobile/services/auth_service.dart';
 import 'package:fotoly_mobile/services/gallery_service.dart';
 import 'package:fotoly_mobile/services/pixelfox_api_client.dart';
 import 'package:fotoly_mobile/services/storage.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import 'fake_api_http.dart';
@@ -49,6 +50,54 @@ Future<void> pumpAlbums(
 }
 
 void main() {
+  testWidgets('shows the network error when the album list is unreachable', (
+    tester,
+  ) async {
+    final albums = AlbumService(
+      clientProvider: () => PixelfoxApiClient(
+        apiKey: 'k',
+        httpClient: FakeApiHttp(
+          transportError: http.ClientException('offline'),
+        ),
+      ),
+    );
+    await pumpAlbums(tester, albums: albums);
+
+    expect(find.text('No connection. Please try again later.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Could not load albums.'), findsNothing);
+  });
+
+  testWidgets(
+    'keeps albums and snacks the network error when a refresh is offline',
+    (tester) async {
+      var offline = false;
+      final albums = AlbumService(
+        clientProvider: () => PixelfoxApiClient(
+          apiKey: 'k',
+          httpClient: offline
+              ? FakeApiHttp(transportError: http.ClientException('offline'))
+              : FakeApiHttp(
+                  albumsBody:
+                      '{"albums":[{"id":7,"title":"Coast","image_count":1}]}',
+                ),
+        ),
+      );
+      await pumpAlbums(tester, albums: albums);
+      expect(find.text('Coast'), findsOneWidget);
+
+      offline = true;
+      await tester.tap(find.byTooltip('Refresh albums'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Coast'), findsOneWidget);
+      expect(
+        find.text('No connection. Please try again later.'),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('empty state offers a new album', (tester) async {
     final albums = AlbumService(
       clientProvider: () => PixelfoxApiClient(
