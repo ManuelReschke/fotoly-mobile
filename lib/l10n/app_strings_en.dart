@@ -86,6 +86,16 @@ class AppStringsEn extends AppStrings {
   String get logOut => 'Log out';
 
   @override
+  String get logoutConfirmTitle => 'Log out?';
+
+  @override
+  String get logoutConfirmBody =>
+      'You will need to sign in again afterwards. Your photos on Fotoly.eu are kept.';
+
+  @override
+  String get logoutConfirmAction => 'Log out';
+
+  @override
   String get deleteAccount => 'Delete account';
 
   @override

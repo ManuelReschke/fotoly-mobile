@@ -74,6 +74,16 @@ class AppStringsDe extends AppStrings {
   String get logOut => 'Abmelden';
 
   @override
+  String get logoutConfirmTitle => 'Abmelden?';
+
+  @override
+  String get logoutConfirmBody =>
+      'Du musst dich danach erneut anmelden. Deine Fotos auf Fotoly.eu bleiben erhalten.';
+
+  @override
+  String get logoutConfirmAction => 'Abmelden';
+
+  @override
   String get deleteAccount => 'Konto löschen';
 
   @override
