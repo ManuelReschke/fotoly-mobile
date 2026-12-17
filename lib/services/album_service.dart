@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/album_sharing.dart';
 import '../models/pixelfox_album.dart';
+import 'network_failure.dart';
 import 'pixelfox_api_client.dart';
 
 class AlbumService extends ChangeNotifier {
@@ -62,8 +65,27 @@ class AlbumService extends ChangeNotifier {
     if (_disposed || _loading) return;
     _loading = true;
     notifyListeners();
+    PixelfoxApiClient? client;
+    var closed = false;
+    void closeOnce() {
+      final current = client;
+      if (closed || current == null) return;
+      closed = true;
+      current.close();
+    }
+
     try {
-      final albums = await _request((client) => client.listAlbums());
+      final requestClient = _clientProvider();
+      client = requestClient;
+      // Close inside onTimeout so a stalled socket is dropped when the timer
+      // fires. _request's finally would close again, so this path closes once.
+      final albums = await requestClient.listAlbums().timeout(
+        kReachabilityTimeout,
+        onTimeout: () {
+          closeOnce();
+          throw TimeoutException('albums', kReachabilityTimeout);
+        },
+      );
       if (_disposed) return;
       _albums = albums;
       _loaded = true;
@@ -71,13 +93,22 @@ class AlbumService extends ChangeNotifier {
       _snackMessage = null;
     } catch (e) {
       if (_disposed) return;
-      final message = e is PixelfoxApiException ? e.message : e.toString();
-      if (_loaded) {
-        _snackMessage = message;
+      if (isTransportFailure(e)) {
+        if (_loaded) {
+          _snackMessage = NetworkErrorCodes.unreachable;
+        } else {
+          _error = NetworkErrorCodes.unreachable;
+        }
       } else {
-        _error = message;
+        final message = e is PixelfoxApiException ? e.message : e.toString();
+        if (_loaded) {
+          _snackMessage = message;
+        } else {
+          _error = message;
+        }
       }
     } finally {
+      closeOnce();
       _loading = false;
       if (!_disposed) notifyListeners();
     }

@@ -203,6 +203,10 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell>
     await _backup?.refreshInventory();
     if (!mounted) return;
     await _gallery?.refresh();
+    if (!mounted) return;
+    if (_albums?.loaded ?? false) {
+      await _albums?.refresh();
+    }
   }
 
   Future<void> _refreshOnResume() async {
