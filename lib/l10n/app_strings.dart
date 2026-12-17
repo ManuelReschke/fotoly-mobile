@@ -27,6 +27,9 @@ abstract class AppStrings {
   String get introNext;
   String get introFinish;
   String get logOut;
+  String get logoutConfirmTitle;
+  String get logoutConfirmBody;
+  String get logoutConfirmAction;
   String get deleteAccount;
   String get deleteAccountSubtitle;
   String get deleteAccountConfirmTitle;

@@ -119,6 +119,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _snack(s.accountDeletionOpenFailed);
   }
 
+  Future<void> _confirmLogout() async {
+    final s = context.l10nRead;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.logoutConfirmTitle),
+        content: Text(s.logoutConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(s.cancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(s.logoutConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await context.read<AuthService>().logout();
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
   Future<List<PixelfoxAlbum>> _loadAlbums() async {
     final client = context.read<AuthService>().client;
     if (client == null) return [];
@@ -349,10 +374,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
-            onPressed: () async {
-              await auth.logout();
-              if (context.mounted) Navigator.of(context).pop();
-            },
+            onPressed: _confirmLogout,
             icon: const Icon(Icons.logout),
             label: Text(s.logOut),
             style: OutlinedButton.styleFrom(
