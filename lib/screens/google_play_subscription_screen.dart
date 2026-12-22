@@ -144,37 +144,29 @@ class _GooglePlaySubscriptionScreenState
     }
 
     GooglePlayCheckout? checkout;
+    var keepCheckout = false;
+    var purchased = false;
     try {
       checkout = await client.beginGooglePlayCheckout(
         product,
         replacementId: catalog.replacementId,
       );
-      if (!_sameAccount) {
-        await _releaseCheckout(client, checkout);
-        return;
-      }
+      if (!_sameAccount) return;
       final purchases = await _billing.buy(
         checkout,
         product,
         replacement: _replacement,
       );
-      if (purchases.isEmpty) {
-        await _releaseCheckout(client, checkout);
-        return;
-      }
+      if (purchases.isEmpty) return;
+      purchased = true;
       if (!_sameAccount) return;
       final statuses = await _billing.sync(client, purchases);
-      if (!statuses.contains(GooglePlayPurchaseStatus.pending)) {
-        await _releaseCheckout(client, checkout);
-      }
       if (!_sameAccount) return;
+      keepCheckout = statuses.contains(GooglePlayPurchaseStatus.pending);
       _showResult(statuses);
       await _load(client, syncedStatus: statuses);
     } on PlatformException catch (error) {
-      if (checkout != null &&
-          {'not_started', 'already_owned'}.contains(error.code)) {
-        await _releaseCheckout(client, checkout);
-      }
+      keepCheckout = purchased;
       if (!_sameAccount) return;
       if (error.code == 'already_owned') {
         await _load(client, showRestoreResult: true);
@@ -183,6 +175,9 @@ class _GooglePlaySubscriptionScreenState
         _message(s.playPurchaseFailed);
       }
     } on PixelfoxApiException catch (error) {
+      // A charged purchase whose verification failed must keep the
+      // reservation so the next tap cannot start a second Play purchase.
+      keepCheckout = purchased;
       if (!_sameAccount) return;
       if (checkout == null && error.statusCode == 409) {
         await _load(client);
@@ -192,9 +187,15 @@ class _GooglePlaySubscriptionScreenState
         _message(s.playVerificationFailed);
       }
     } catch (_) {
+      keepCheckout = purchased;
       if (!_sameAccount) return;
       setState(() => _unavailable = true);
       _message(s.playVerificationFailed);
+    } finally {
+      final current = checkout;
+      if (current != null && !keepCheckout) {
+        await _releaseCheckout(client, current);
+      }
     }
   });
 

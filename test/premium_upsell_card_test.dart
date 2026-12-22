@@ -261,6 +261,57 @@ void main() {
       },
     );
   }
+
+  for (final unavailable in [false, true]) {
+    testWidgets(
+      unavailable
+          ? 'a failed Play purchase releases its checkout reservation'
+          : 'a canceled Play purchase releases its checkout reservation',
+      (tester) async {
+        const channel = MethodChannel('eu.fotoly/google_play_billing');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'buy') {
+            if (unavailable) {
+              throw PlatformException(code: 'unavailable');
+            }
+            return <Object?>[];
+          }
+          return switch (call.method) {
+            'purchases' => <Object?>[],
+            'products' => [
+              {
+                'productId': 'fotoly-premium',
+                'basePlanId': 'monthly',
+                'price': '£4.49',
+                'billingPeriod': 'P1M',
+              },
+            ],
+            _ => throw MissingPluginException(),
+          };
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+        final fake = _PlayApi(failVerify: false, includeMax: false);
+        await _pumpSettings(tester, plan: 'free', fake: fake);
+        final button = find.byKey(const Key('premium-upsell-cta'));
+        await tester.scrollUntilVisible(
+          button,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Subscribe'));
+        await tester.pumpAndSettle();
+
+        expect(fake.selections, [
+          {'product_id': 'fotoly-premium', 'base_plan_id': 'monthly'},
+        ]);
+        expect(fake.releases, ['checkout-id']);
+      },
+    );
+  }
 }
 
 Future<void> _pumpSettings(
